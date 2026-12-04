@@ -2,7 +2,7 @@ import { CollisionDetection, DndContext, DragEndEvent, getClientRect, PointerSen
 import { snapCenterToCursor } from '@dnd-kit/modifiers'
 import { css, Global } from '@emotion/react'
 import { isMoveItemsAtOnce, MaterialMoveBuilder } from '@gamepark/rules-api'
-import { FC, HTMLAttributes, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
+import { CSSProperties, FC, HTMLAttributes, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { ReactZoomPanPinchContentRef, TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 import { fontSizeCss, perspectiveCss } from '../../../css'
 import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../../../hooks'
@@ -131,7 +131,7 @@ export const GameTable: FC<GameTableProps> = (
   }, [enableZoom])
 
   // Memoized values
-  const wrapperStyle = useMemo(() => computedWrapperClass(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
+  const wrapperStyle = useMemo(() => getWrapperStyle(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
   const modifiers = useMemo(() => snapToCenter ? [snapCenterToCursor] : undefined, [snapToCenter])
   const boundaries = useMemo(() => ({ xMin, xMax, yMin, yMax }), [xMin, xMax, yMin, yMax])
   const contextValue = useMemo(() => ({ zoom: enableZoom }), [enableZoom])
@@ -157,14 +157,14 @@ export const GameTable: FC<GameTableProps> = (
       <DndContext collisionDetection={collisionAlgorithm} measuring={measuring}
                   modifiers={modifiers} sensors={sensors} onDragEnd={onDragEnd}>
         <DraggedItemProvider>
-          <Global styles={[ratioFontSize(ratioWithMargins), wrapperStyle, !enableZoom && nativeZoomCss]}/>
+          <Global styles={[ratioFontSize(ratioWithMargins), !enableZoom && nativeZoomCss]}/>
           {enableZoom ? (
             <DraggingState>{dragging =>
               <TransformWrapper ref={zoomRef} minScale={minScale} maxScale={maxScale} initialScale={minScale}
                                 centerOnInit={true} centerZoomedOut={true} wheel={wheel} smooth={false}
                                 panning={dragging ? disabledPanning : enabledPanning}
                                 disablePadding doubleClick={doubleClick}>
-                <TransformComponent wrapperClass="wrapperClass" contentStyle={{ transformStyle: 'preserve-3d' }}>
+                <TransformComponent wrapperClass="wrapperClass" wrapperStyle={wrapperStyle} contentStyle={contentStyle}>
                   <ZoomScaleProvider>
                     {tableContent}
                   </ZoomScaleProvider>
@@ -172,7 +172,7 @@ export const GameTable: FC<GameTableProps> = (
               </TransformWrapper>
             }</DraggingState>
           ) : (
-            <div className="wrapperClass" css={noZoomContainerCss}>
+            <div className="wrapperClass" css={noZoomContainerCss} style={wrapperStyle}>
               <NoZoomScaleProvider>
                 {tableContent}
               </NoZoomScaleProvider>
@@ -184,18 +184,21 @@ export const GameTable: FC<GameTableProps> = (
   )
 }
 
-const computedWrapperClass = (margin: Margin, vm: number, hm: number, ratio: number, verticalCenter?: boolean) => css`
-  .wrapperClass {
-    position: absolute;
-    margin: ${margin.top}em ${margin.right}em ${margin.bottom}em ${margin.left}em;
-    transform-style: preserve-3d;
-    height: ${verticalCenter ? `calc(100% - ${vm}em)` : `min(100% - ${vm}em, (100vw - ${hm}em) / ${ratio})`};
-    height: ${verticalCenter ? `calc(100% - ${vm}em)` : `min(100% - ${vm}em, (100dvw - ${hm}em) / ${ratio})`};
-    width: calc(100vw - ${hm}em);
-    width: calc(100dvw - ${hm}em);
-    overflow: visible;
-  }
-`
+/**
+ * The place of the table in the page, given as an inline style: react-zoom-pan-pinch adds its own stylesheet for the
+ * wrapper (position: relative, width and height: fit-content, overflow: hidden) when it mounts, so after the
+ * stylesheets of the page, and a rule of the same weight written here would lose against it.
+ */
+const getWrapperStyle = (margin: Margin, vm: number, hm: number, ratio: number, verticalCenter?: boolean): CSSProperties => ({
+  position: 'absolute',
+  margin: `${margin.top}em ${margin.right}em ${margin.bottom}em ${margin.left}em`,
+  transformStyle: 'preserve-3d',
+  height: verticalCenter ? `calc(100% - ${vm}em)` : `min(100% - ${vm}em, (100dvw - ${hm}em) / ${ratio})`,
+  width: `calc(100dvw - ${hm}em)`,
+  overflow: 'visible'
+})
+
+const contentStyle: CSSProperties = { transformStyle: 'preserve-3d' }
 
 const ratioFontSize = (ratio: number) => css`
   body {
