@@ -143,6 +143,21 @@ export function wrapRulesWithTutorial(tutorial: MaterialTutorial, Rules: RulesCr
     return canUndo.bind(this)(action, consecutiveActions)
   }
 
+  const restoreTransientState = Rules.prototype.restoreTransientState
+
+  /**
+   * After an undo, the state is rebuilt by replaying the actions, which gives each step its view, then the transient state
+   * of the state before the undo is restored, its view included: the view of the step left behind. Back on another step,
+   * the view is the one of that step; on the same step, the view the player chose stays.
+   */
+  Rules.prototype.restoreTransientState = function (previousState: MaterialGame) {
+    restoreTransientState?.bind(this)(previousState)
+    const game = this.game as MaterialGame
+    if (game.tutorial && previousState.tutorial && game.tutorial.step !== previousState.tutorial.step) {
+      game.view = tutorial.steps[game.tutorial.step]?.view
+    }
+  }
+
   Rules.prototype.randomize = function (move: MaterialMove) {
     const game = this.game as MaterialGame
     const moveRandomized = randomize.bind(this)(move)
