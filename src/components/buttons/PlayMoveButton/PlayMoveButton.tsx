@@ -1,8 +1,10 @@
 import { css } from '@emotion/react'
 import { PlayOptions } from '@gamepark/react-client'
+import { MaterialGame } from '@gamepark/rules-api'
 import { ButtonHTMLAttributes, FC, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { usePlay } from '../../../hooks'
+import { useGame, usePlay } from '../../../hooks'
+import { useTutorialStep } from '../../../hooks/useTutorialStep'
 import { Dialog } from '../../dialogs'
 import { ThemeButton } from '../ThemeButton'
 
@@ -57,11 +59,14 @@ export const PlayMoveButton: FC<PlayMoveButtonProps> = (props) => {
     }
   }, [confirmation !== undefined, doPlay, displayedLongEnough])
 
+  // No countdown while a popup of the tutorial is displayed: the player is reading it. It starts once the popup is closed.
+  const game = useGame<MaterialGame>()
+  const tutorialPopup = useTutorialStep()?.popup !== undefined && !game?.tutorial?.popupClosed
   const [countdown, setCountdown] = useState<number | undefined>(undefined)
   useEffect(() => {
-    if (disabled) setCountdown(undefined)
+    if (disabled || tutorialPopup) setCountdown(undefined)
     else setCountdown(auto)
-  }, [disabled, auto])
+  }, [disabled, auto, tutorialPopup])
   useEffect(() => {
     if (auto) {
       const interval = setInterval(() => setCountdown(countdown => countdown && countdown > 0 ? countdown - 1 : countdown), 1000)
