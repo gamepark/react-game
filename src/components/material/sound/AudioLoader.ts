@@ -1,14 +1,17 @@
 import { MaterialSoundConfig } from './MaterialSoundConfig'
 
+type PlayingSound = { sourceNode?: AudioBufferSourceNode, gainNode: GainNode, volume: number }
+
 export class AudioLoader {
-  private readonly audioContext: AudioContext
+  private audioContext: AudioContext
   private sources: { url: string, id: string }[] = []
   private readonly buffers: { [id: string]: AudioBuffer }
-  private readonly sounds: { [id: string]: { sourceNode: AudioBufferSourceNode, gainNode: GainNode, volume: number } }
+  /** Only the sounds that actually played are here, so every entry has its gain node: mute and unmute rely on it. */
+  private sounds: { [id: string]: PlayingSound }
   private muted: boolean = false
 
   constructor() {
-    this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
+    this.audioContext = createAudioContext()
     this.buffers = {}
     this.sounds = {}
   }
@@ -39,30 +42,34 @@ export class AudioLoader {
   public play(soundConfig: string | MaterialSoundConfig) {
     const config = typeof soundConfig === 'string' ? new MaterialSoundConfig(soundConfig) : soundConfig
     const id = config.sound
-    this.sounds[id] = this.sounds[id] || {}
 
-    // A sound whose file failed to load has no buffer. Playing on regardless would start a source node with a
-    // null buffer, which never fires `ended` and leaks a node per move for the rest of the game.
+    // A sound whose file failed to load — or is not decoded yet — has no buffer. Playing on regardless would start
+    // a source node with a null buffer, which never fires `ended` and leaks a node per move for the rest of the
+    // game. Nothing is recorded for it either: an entry without a gain node is what made mute() throw, and the
+    // whole game crash with it.
     if (!this.buffers[id]) return
+    // A delayed sound can fall due after its component unmounted, when nobody can mute it any more
+    if (this.audioContext.state === 'closed') return
 
-    const sound = this.sounds[id]
-    sound.volume = config.volume ?? 1
+    const volume = config.volume ?? 1
+    const sound = this.sounds[id] ??= { gainNode: this.createGainNode(), volume }
+    sound.volume = volume
     sound.sourceNode = this.audioContext.createBufferSource()
     sound.sourceNode.buffer = this.buffers[id]
     sound.sourceNode.loop = config.loop ?? false
     sound.sourceNode.playbackRate.value = config.speed ?? 1
-
-    if (!sound.gainNode) {
-      sound.gainNode = this.audioContext.createGain()
-      sound.gainNode.connect(this.audioContext.destination)
-    }
-
     sound.sourceNode.connect(sound.gainNode)
-    sound.gainNode.gain.value = this.muted? 0: (config.volume ?? 1)
+    sound.gainNode.gain.value = this.muted ? 0 : volume
 
     if (config.duration !== Infinity) {
       sound.sourceNode.start(0, config.startsAt ?? 0, config.duration)
     }
+  }
+
+  private createGainNode() {
+    const gainNode = this.audioContext.createGain()
+    gainNode.connect(this.audioContext.destination)
+    return gainNode
   }
 
   public status() {
@@ -74,7 +81,10 @@ export class AudioLoader {
   }
 
   public volume(id: string, volume: number) {
-    this.sounds[id].gainNode.gain.value = volume
+    const sound = this.sounds[id]
+    if (!sound) return
+    sound.volume = volume
+    sound.gainNode.gain.value = this.muted ? 0 : volume
   }
 
   public resume() {
@@ -94,7 +104,32 @@ export class AudioLoader {
   public unmute() {
     this.muted = false
     Object.values(this.sounds).forEach(sound => {
-      sound.gainNode.gain.value = (sound.volume || 1)
+      // The volume itself, not `|| 1`: a sound set to 0 stays silent when the player turns the sound back on
+      sound.gainNode.gain.value = sound.volume
     })
   }
+
+  /**
+   * Stop every sound and release the audio context, once the component owning this loader unmounts.
+   *
+   * An unmounted loader no longer hears the mute button, so whatever it still plays — a loop, a delayed sound —
+   * would go on whatever the player chooses. Browsers also cap the number of live contexts.
+   */
+  public close() {
+    if (this.audioContext.state === 'closed') return
+    this.audioContext.close().catch(() => undefined)
+    this.sounds = {}
+  }
+
+  /**
+   * Give a closed loader a new audio context. React's StrictMode unmounts and remounts the effects of a
+   * component while keeping its memoized values, so the very loader that was closed is needed again. The
+   * decoded buffers are kept: an AudioBuffer is not tied to the context that decoded it.
+   */
+  public reopen() {
+    if (this.audioContext.state !== 'closed') return
+    this.audioContext = createAudioContext()
+  }
 }
+
+const createAudioContext = (): AudioContext => new (window.AudioContext || (window as any).webkitAudioContext)()

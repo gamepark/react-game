@@ -14,6 +14,7 @@ import { wrapRulesWithTutorial } from '../tutorial/TutorialRulesWrapper'
 import { ConnectionStatusReporter } from './ConnectionStatusReporter'
 import { GameContext, gameContext } from './GameContext'
 import { GameErrorBoundary } from './GameErrorBoundary'
+import { SoundsMutedSync } from './SoundsMutedSync'
 import { TutorialProgressReporter } from './TutorialProgressReporter'
 
 const query = new URLSearchParams(window.location.search)
@@ -47,7 +48,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   // Mounted inside the game provider, never above it: both providers are what supply the redux store, and the
   // sounds read the game state through it. Built once here rather than written into each branch, so the two
   // cannot drift apart.
-  const content = <>{children}<DefaultMaterialGameSounds/></>
+  const content = <>{children}<DefaultMaterialGameSounds/><SoundsMutedSync/></>
   return (
     <GameErrorBoundary>
       <gameContext.Provider value={props as GameContext}>

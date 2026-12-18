@@ -48,6 +48,14 @@ export const MaterialGameSounds: FC<MaterialGameSoundsProps> = ({ onSoundsLoad, 
   // already true by the time that decision is taken.
   useLayoutEffect(() => implicit ? undefined : registerExplicitSounds(), [implicit])
 
+  // Unmounted, this instance no longer follows the mute button: its context must not outlive it. A layout effect
+  // so that, when StrictMode remounts the same memoized loader, the context is back before any passive effect —
+  // the sound loaders below included — uses it.
+  useLayoutEffect(() => {
+    audioLoader.reopen()
+    return () => audioLoader.close()
+  }, [audioLoader])
+
   useYourTurnSound(audioLoader)
   useDialogSound(audioLoader)
 
