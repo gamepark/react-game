@@ -7,6 +7,7 @@ import fscreen from 'fscreen'
 import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRules } from '../../../hooks'
+import { useWatchGameInProgress } from '../../Scoring'
 import { ResultDialog } from '../../dialogs'
 import { GamePointIcon } from '../../GamePoints'
 import { gameContext } from '../../GameProvider'
@@ -30,22 +31,26 @@ export type MenuProps = {
   /**
    * How long the result dialog waits, in milliseconds, before opening by itself when the game ends under the eyes of
    * the players. 10 seconds by default, which leaves time to watch the end of a game that is scored; a game won the
-   * moment a condition is met has nothing left to show and can open it sooner.
+   * moment a condition is met has nothing left to show and can open it sooner. At once by default when the game reveals its
+   * result in the dialog (see ScoringDescription.revealResult).
    */
   resultDialogDelay?: number
 }
 
-export const Menu = ({ resultDialogDelay = 10000 }: MenuProps) => {
+export const Menu = (props: MenuProps) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
   const [isOpen, setOpen] = useState(false)
-  const game = useContext(gameContext)?.game ?? ''
+  const context = useContext(gameContext)
+  const game = context?.game ?? ''
+  const resultDialogDelay = props.resultDialogDelay ?? (context?.scoring?.revealResult ? 0 : 10000)
   const query = new URLSearchParams(window.location.search)
   const gameId = query.get('game') ?? undefined
   const locale = query.get('locale') || 'en'
   const gameMode = useGameSelector((state) => state.gameMode)
   const playerId = useGameSelector((state) => state.playerId)
   const gameOver = useRules()?.isOver()
+  useWatchGameInProgress()
   const tournament = useGameSelector((state) => state.tournament)
   const couldEject = !gameOver && (playerId !== undefined || tournament?.signedUp === true)
   const couldUndo = !gameOver && playerId !== undefined

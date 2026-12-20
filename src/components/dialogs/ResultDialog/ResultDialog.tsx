@@ -1,23 +1,24 @@
-import { css, useTheme } from '@emotion/react'
+import { css, keyframes, useTheme } from '@emotion/react'
 import { faChessPawn } from '@fortawesome/free-solid-svg-icons/faChessPawn'
 import { faTrophy } from '@fortawesome/free-solid-svg-icons/faTrophy'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { GameMode, PLATFORM_URI, useGameSelector } from '@gamepark/react-client'
 import { isCompetitive } from '@gamepark/rules-api'
-import { useContext } from 'react'
+import { CSSProperties, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { usePlayerName, useRankedPlayers, useResultText, useRules } from '../../../hooks'
+import { usePlayerIds, usePlayerName, useRankedPlayers, useRules } from '../../../hooks'
 import { Avatar } from '../../Avatar'
 import { GamePoints } from '../../GamePoints'
 import { gameContext } from '../../GameProvider'
 import { Medal } from '../../menus'
+import { REVEAL_LINE_DURATION, REVEAL_SLIDE_DURATION, revealLineTime, ResultReveal, ResultText, useResultReveal } from '../../Scoring'
 import { NavButton } from '../../menus/Menu/NavButton'
 import { RestartTutorialButton } from '../../menus/RestartTutorialButton'
 import { DialogProps } from '../Dialog'
 import { RulesDialog } from '../RulesDialog'
 import { helpDialogContentCss } from '../RulesDialog/RulesHelpDialogContent'
 import { RematchSection } from './RematchSection'
-import { usePlayerScoring, useScoringHeader } from './useScoringTable'
+import { usePlayerScoring, useScoringHeader, useScoringRevealLines } from './useScoringTable'
 
 type Props = DialogProps & {
   openDialog: () => void
@@ -38,10 +39,11 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
   const gameMode = useGameSelector((state) => state.gameMode)
   const tournament = useGameSelector((state) => state.tournament)
   const scoringCells = useScoringHeader()
+  const reveal = useResultReveal()
+  const revealLines = useScoringRevealLines()
+  const seats = usePlayerIds()
   let row = (gameMode === GameMode.TOURNAMENT ? 3 : gameMode === GameMode.COMPETITIVE ? 2 : 1) + (scoringCells?.length ?? 0)
 
-  const resultText = useResultText()
-  const ResultHeader = context.scoring?.ResultDialogHeader ?? context.scoring?.ResultHeader
   return (
     // RulesDialog wraps Dialog with the standard close button slot (theme.dialog.closeButton)
     // so the result popup shares the same chrome — and the same font-size context — as
@@ -49,7 +51,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
     // override here; the inherited theme.dialog.container handles sizing.
     <RulesDialog close={close} css={[style, theme.result?.container]} {...props}>
       <div css={[helpDialogContentCss, scrollableContent, theme.dialog.content, theme.result?.content]}>
-        <h2 css={theme.result?.header}>{ResultHeader ? <ResultHeader/> : resultText}</h2>
+        <h2 css={theme.result?.header}><ResultText dialog/></h2>
         <div css={[buttonLine, theme.result?.buttons]}>
           {gameMode === GameMode.TOURNAMENT && tournament ?
             <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/tournaments/${tournament.number}`}>
@@ -74,7 +76,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
           {gameMode === GameMode.TOURNAMENT && <div css={[borderTopCss, left]}>{t('Tournament')}</div>}
           {(gameMode === GameMode.TOURNAMENT || gameMode === GameMode.COMPETITIVE) && <div css={[borderTopCss, left]}>{t('Ranking')}</div>}
           {scoringCells.map((cell, index) => (
-            <div css={[borderTopCss, left]} key={index}>
+            <div css={[borderTopCss, left]} key={index} {...revealLineProps(reveal, revealLines[index])}>
               {cell}
             </div>
           ))}
@@ -84,6 +86,9 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
                            gameMode={gameMode}
                            rank={isCompetitive(rules) && player.rank <= 3 ? player.rank : undefined}
                            border={row > 1}
+                           reveal={reveal}
+                           revealLines={revealLines}
+                           shift={reveal.ranked ? 0 : seats.indexOf(player.id) - index}
             />)
           }
         </div>
@@ -104,40 +109,84 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
   )
 }
 
-const PlayerDisplay = ({ gameMode, playerId, rank, border }: {
+const PlayerDisplay = ({ gameMode, playerId, rank, border, reveal, revealLines, shift }: {
   gameMode?: GameMode,
   playerId: any,
   rank?: number,
-  border: boolean
+  border: boolean,
+  reveal: ResultReveal,
+  revealLines: (number | undefined)[],
+  shift: number
 }) => {
   const playerName = usePlayerName(playerId)
   const tournamentPoints = useGameSelector((state) => state.players.find(p => p.id === playerId)?.tournamentPoints ?? undefined)
   const playerData = usePlayerScoring(playerId)
+  // During the reveal, the column stays at the place of the player in the turn order until the players are ranked
+  const column = reveal.start === undefined ? undefined : { css: slideCss, style: { translate: `${shift * 100}% 0` } }
   return <>
-    <div css={[relative, border && borderLeftCss, stickyHeader]}>
+    <div css={[relative, border && borderLeftCss, stickyHeader, column?.css]} style={column?.style}>
       <div css={avatarContainer}>
         <Avatar playerId={playerId} css={avatarCss}/>
-        {rank !== undefined && <Medal rank={rank} css={medalCss}/>}
+        {rank !== undefined && <Medal rank={rank} css={[medalCss, reveal.start !== undefined && medalRevealCss(reveal.ranked)]}/>}
       </div>
       <span>{playerName}</span>
     </div>
     {gameMode === GameMode.TOURNAMENT &&
-      <div css={[borderLeftCss, borderTopCss, centered]}>
+      <div css={[borderLeftCss, borderTopCss, centered, column?.css]} style={column?.style}>
         {tournamentPoints !== undefined && <><FontAwesomeIcon icon={faTrophy} css={trophyIconCss}/><span>+{tournamentPoints}</span></>}
       </div>
     }
     {(gameMode === GameMode.TOURNAMENT || gameMode === GameMode.COMPETITIVE) &&
-      <div css={[borderLeftCss, borderTopCss, centered]}>
+      <div css={[borderLeftCss, borderTopCss, centered, column?.css]} style={column?.style}>
         <GamePoints playerId={playerId}/>
       </div>
     }
-    {playerData.map((cell, index) => (
-      <div css={[borderLeftCss, borderTopCss]} key={index}>
-        {cell}
-      </div>
-    ))}
+    {playerData.map((cell, index) => {
+      const line = revealLineProps(reveal, revealLines[index])
+      return (
+        <div css={[borderLeftCss, borderTopCss, column?.css, line.css]} style={{ ...column?.style, ...line.style }} key={index}>
+          {cell}
+        </div>
+      )
+    })}
   </>
 }
+
+/**
+ * A cell of a scoring line during the reveal: hidden until its line comes. The delay is counted from the start of the reveal,
+ * so that a dialog opened again during the count shows the lines already revealed at once.
+ */
+const revealLineProps = (reveal: ResultReveal, line?: number): { css?: ReturnType<typeof css>, style?: CSSProperties } => {
+  if (reveal.start === undefined || line === undefined) return {}
+  const delay = revealLineTime(line) - (Date.now() - reveal.start)
+  if (delay < -REVEAL_LINE_DURATION) return {}
+  return { css: revealLineCss, style: { animationDelay: `${delay}ms` } }
+}
+
+const revealLine = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+`
+
+const revealLineCss = css`
+  animation: ${revealLine} ${REVEAL_LINE_DURATION}ms ease-out both;
+`
+
+/** The columns slide from the turn order to the rank with the CSS translate property, which leaves transform to the lines */
+const slideCss = css`
+  transition: translate ${REVEAL_SLIDE_DURATION}ms ease-in-out;
+`
+
+const medalRevealCss = (ranked: boolean) => css`
+  opacity: ${ranked ? 1 : 0};
+  transition: opacity 400ms ${ranked ? REVEAL_SLIDE_DURATION : 0}ms;
+`
 
 const centered = css`
   > * {
