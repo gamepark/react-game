@@ -31,7 +31,7 @@ export const JournalTabs: FC<JournalTabsProps> = (props) => {
   const history = useContext(gameContext).logs
   const logEnabled = history !== undefined
   const gameMode = useGameSelector((state) => state.gameMode)
-  const chatEnabled = gameMode !== GameMode.COMPETITIVE && gameMode !== GameMode.TUTORIAL
+  const chatEnabled = gameMode == GameMode.FRIENDLY || gameMode === GameMode.TOURNAMENT
   const [tab, setTab] = useState<JournalTab | undefined>()
   const [isOpen, setOpen] = useState(false)
   useKeyDown('Enter', () => setOpen(true))

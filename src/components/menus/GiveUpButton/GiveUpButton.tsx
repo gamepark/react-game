@@ -79,9 +79,15 @@ export const GiveUpButton = () => {
           }
         </> : <>
           <h2 css={theme.dialog.title}>{t('giveup.title')}</h2>
-          <p css={theme.dialog.text}>{t('giveup.robot')}</p>
-          <p css={theme.dialog.text}>{gameMode === GameMode.FRIENDLY ? t('giveup.friendly') : t('giveup.competitive')} </p>
-          <p css={theme.dialog.text}>{gameMode === GameMode.TOURNAMENT && t('giveup.tournament')}</p>
+          {gameMode === GameMode.SOLO ?
+            // Alone, no robot takes over: the game is cancelled
+            <p css={theme.dialog.text}>{t('giveup.solo')}</p>
+            : <>
+              <p css={theme.dialog.text}>{t('giveup.robot')}</p>
+              <p css={theme.dialog.text}>{gameMode === GameMode.FRIENDLY ? t('giveup.friendly') : t('giveup.competitive')} </p>
+              <p css={theme.dialog.text}>{gameMode === GameMode.TOURNAMENT && t('giveup.tournament')}</p>
+            </>
+          }
           <div css={buttonLineCss}>
             <button css={[...themedButtonCss, inDialogButton]} onClick={() => setDisplayPopup(false)} disabled={!displayedLongEnough}>{t('Cancel')}</button>
             <button css={[...dangerButtonCss, inDialogButton]} onClick={onGiveUp} disabled={!displayedLongEnough}>

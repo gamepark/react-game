@@ -26,7 +26,7 @@
     "@datadog/browser-logs": "^7.19.0",
     "@dnd-kit/modifiers": "^9.0.0",
     "@gamepark/avataaars": "^3.0.0",
-    "@gamepark/react-client": "^7.10.6",
+    "@gamepark/react-client": "^7.10.7",
     "@trpc/client": "^11.36.1",
     "@trpc/server": "^11.36.1",
     "dayjs": "^1.11.23",
