@@ -1,6 +1,6 @@
 import { Rules } from '@gamepark/rules-api'
 import { useContext, useEffect, useState } from 'react'
-import { useRules } from '../../hooks'
+import { usePlayerIds, useRankedPlayers, useRules } from '../../hooks'
 import { gameContext } from '../GameProvider'
 
 /** The timing of the reveal of the result (see ScoringDescription.revealResult) */
@@ -46,6 +46,8 @@ export type ResultReveal = {
   lines: number
   /** The players are ranked: the columns are in rank order and the medals are shown */
   ranked: boolean
+  /** How long the columns take to slide to their rank once ranked: 0 when the turn order is already the rank order */
+  slide: number
   /** The winner may be told */
   told: boolean
 }
@@ -59,15 +61,19 @@ export const useResultReveal = (): ResultReveal => {
   const lines = enabled ? scoring.getScoringKeys(rules).filter((key) => !scoring.isScoringTotal?.(key, rules)).length : 0
   if (enabled) start ??= Date.now()
   const end = revealLineTime(lines - 1) + REVEAL_SUM_DURATION + LAST_PAUSE
+  // The columns wait in the turn order: when it is already the rank order, nothing slides and the winner is told at once
+  const seats = usePlayerIds()
+  const ranking = useRankedPlayers()
+  const slide = ranking.some((player, index) => player.id !== seats[index]) ? REVEAL_SLIDE_DURATION : 0
   const [, refresh] = useState(0)
   useEffect(() => {
     if (!enabled || start === undefined) return
     const left = end - (Date.now() - start)
-    if (left + REVEAL_SLIDE_DURATION < 0) return
-    const timeouts = [left, left + REVEAL_SLIDE_DURATION].map((delay) => setTimeout(() => refresh((tick) => tick + 1), Math.max(0, delay)))
+    if (left + slide < 0) return
+    const timeouts = [left, left + slide].map((delay) => setTimeout(() => refresh((tick) => tick + 1), Math.max(0, delay)))
     return () => timeouts.forEach(clearTimeout)
-  }, [enabled, end])
-  if (!enabled || start === undefined) return { lines, ranked: true, told: true }
+  }, [enabled, end, slide])
+  if (!enabled || start === undefined) return { lines, ranked: true, slide: 0, told: true }
   const elapsed = Date.now() - start
-  return { start, lines, ranked: elapsed >= end, told: elapsed >= end + REVEAL_SLIDE_DURATION }
+  return { start, lines, ranked: elapsed >= end, slide, told: elapsed >= end + slide }
 }

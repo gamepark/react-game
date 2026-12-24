@@ -75,11 +75,14 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
           {row > 1 && <div css={stickyHeader}/>}
           {gameMode === GameMode.TOURNAMENT && <div css={[borderTopCss, left]}>{t('Tournament')}</div>}
           {(gameMode === GameMode.TOURNAMENT || gameMode === GameMode.COMPETITIVE) && <div css={[borderTopCss, left]}>{t('Ranking')}</div>}
-          {scoringCells.map((cell, index) => (
-            <div css={[borderTopCss, left]} key={index} {...revealLineProps(reveal, revealLines[index])}>
-              {cell}
-            </div>
-          ))}
+          {scoringCells.map((cell, index) => {
+            const line = revealLineProps(reveal, revealLines[index])
+            return (
+              <div css={[borderTopCss, left, line.css]} style={line.style} key={index}>
+                {cell}
+              </div>
+            )
+          })}
           {rankedPlayers.map((player, index) =>
             <PlayerDisplay key={index}
                            playerId={player.id}
@@ -127,7 +130,7 @@ const PlayerDisplay = ({ gameMode, playerId, rank, border, reveal, revealLines, 
     <div css={[relative, border && borderLeftCss, stickyHeader, column?.css]} style={column?.style}>
       <div css={avatarContainer}>
         <Avatar playerId={playerId} css={avatarCss}/>
-        {rank !== undefined && <Medal rank={rank} css={[medalCss, reveal.start !== undefined && medalRevealCss(reveal.ranked)]}/>}
+        {rank !== undefined && <Medal rank={rank} css={[medalCss, reveal.start !== undefined && medalRevealCss(reveal)]}/>}
       </div>
       <span>{playerName}</span>
     </div>
@@ -183,9 +186,10 @@ const slideCss = css`
   transition: translate ${REVEAL_SLIDE_DURATION}ms ease-in-out;
 `
 
-const medalRevealCss = (ranked: boolean) => css`
+/** The medals appear once the columns are in place */
+const medalRevealCss = ({ ranked, slide }: ResultReveal) => css`
   opacity: ${ranked ? 1 : 0};
-  transition: opacity 400ms ${ranked ? REVEAL_SLIDE_DURATION : 0}ms;
+  transition: opacity 400ms ${ranked ? slide : 0}ms;
 `
 
 const centered = css`
