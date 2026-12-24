@@ -5,9 +5,10 @@ import { MaterialGame, MaterialMoveBuilder } from '@gamepark/rules-api'
 import { ComponentType, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { pointerCursorCss } from '../../css'
-import { useGame, usePlay, usePlayerId, usePlayerName, useResultText } from '../../hooks'
+import { useGame, usePlay, usePlayerId, usePlayerName } from '../../hooks'
 import { RulesDialog } from '../dialogs'
 import { gameContext } from '../GameProvider'
+import { ResultText, useWatchGameInProgress } from '../Scoring'
 import { Header, HeaderProps } from './Header'
 import displayRulesHelp = MaterialMoveBuilder.displayRulesHelp
 
@@ -41,6 +42,7 @@ const MaterialHeaderContent = <RulesStep extends number = number>(
 ) => {
   const { t } = useTranslation('common')
   const game = useGame<MaterialGame<number, number, number, RulesStep>>()
+  useWatchGameInProgress()
   const play = usePlay()
   const context = useContext(gameContext)
   const cancelled = useGameSelector((state) => state.players.every(player => player.quit))
@@ -71,11 +73,8 @@ const MaterialHeaderContent = <RulesStep extends number = number>(
 }
 
 const GameOverHeader = ({ GameOver, GameOverRule }: { GameOver?: ComponentType, GameOverRule?: ComponentType }) => {
-  const resultText = useResultText()
-  const context = useContext(gameContext)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const ResultHeader = context.scoring?.ResultHeader
-  const result = GameOver ? <GameOver/> : ResultHeader ? <ResultHeader/> : <>{resultText}</>
+  const result = GameOver ? <GameOver/> : <ResultText/>
 
   if (!GameOverRule) return result
   return <>

@@ -30,6 +30,17 @@ export const usePlayerScoring = (playerId: number) => {
 
 }
 
+/** For each scoring line, its index among the lines revealed in turn, or undefined for a total (see ScoringDescription.revealResult) */
+export const useScoringRevealLines = (): (number | undefined)[] => {
+  const rules = useRules()
+  const scoring = useContext(gameContext).scoring
+  return useMemo(() => {
+    if (!rules || !scoring) return []
+    let line = 0
+    return (scoring.getScoringKeys(rules) ?? []).map((key) => scoring.isScoringTotal?.(key, rules) ? undefined : line++)
+  }, [rules, scoring])
+}
+
 const ensureComponent = (content: ScoringValue | null) => {
   if (typeof content === 'string' || typeof content === 'number') return <>{content}</>
   return content
