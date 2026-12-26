@@ -51,6 +51,11 @@ export class Locator<P extends number = number, M extends number = number, L ext
    */
   protected itemTypes: M[] = []
 
+  /** What is counted by {@link countItems} */
+  private countItemType(type: M) {
+    if (!this.itemTypes.includes(type)) this.itemTypes.push(type)
+  }
+
   /**
    * If the locator places items on top of another item (a game board for instance), the type of the parent item must be provided here.
    */
@@ -131,6 +136,8 @@ export class Locator<P extends number = number, M extends number = number, L ext
    */
   hide(item: MaterialItem<P, L>, context: ItemContext<P, M, L, R, V>): boolean {
     if (this.limit !== undefined) {
+      // Asked before any item is placed: without it, the first display would count nothing and show every item
+      this.countItemType(context.type)
       const index = this.getLocationIndex(item.location, context) ?? context.displayIndex
       const count = this.countItems(item.location, context)
       if (count > this.limit && index < count - this.limit) return true
@@ -206,9 +213,7 @@ export class Locator<P extends number = number, M extends number = number, L ext
    * @returns the css transform that will be applied to the item
    */
   placeItem(item: MaterialItem<P, L>, context: ItemContext<P, M, L, R, V>): string[] {
-    if (!this.itemTypes.includes(context.type)) {
-      this.itemTypes.push(context.type)
-    }
+    this.countItemType(context.type)
     const transform = this.placeItemOnParent(item, context)
     const { x = 0, y = 0, z = 0 } = this.getItemCoordinates(item, context)
     if (x || y || z) {
