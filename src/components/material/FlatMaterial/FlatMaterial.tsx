@@ -149,14 +149,14 @@ export abstract class FlatMaterialDescription<P extends number = number, M exten
    * pointer events included, which is exactly what a location printed on the other face has to be.
    * Only the face that is up is highlighted, when it is known: the browser animates the other one at the same cost.
    */
-  contentWithBackChildren = ({ itemId, itemIndex, displayIndex, highlight, turnedOver, playDown, preview, children, backChildren }: MaterialContentProps<ItemId, M>) => {
+  contentWithBackChildren = ({ itemId, itemIndex, displayIndex, highlight, flipped, playDown, preview, children, backChildren }: MaterialContentProps<ItemId, M>) => {
     const image = this.getImage(itemId, itemIndex, displayIndex)
     const backImage = this.getBackImage(itemId, itemIndex, displayIndex)
     const size = this.getSize(itemId)
     const borderRadius = this.getBorderRadius(itemId)
     const transparency = this.hasTransparency(itemId)
-    const highlightFront = highlight && turnedOver !== true
-    const highlightBack = highlight && turnedOver !== false
+    const highlightFront = highlight && flipped !== true
+    const highlightBack = highlight && flipped !== false
     return <>
       <div css={[
         faceCss,

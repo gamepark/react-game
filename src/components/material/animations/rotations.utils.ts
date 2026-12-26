@@ -188,26 +188,3 @@ const negate = (value: string | undefined): string | undefined => {
   const match = value?.match(/^(-?\d*\.?\d+)([a-z%]*)$/)
   return match ? `${-parseFloat(match[1])}${match[2]}` : undefined
 }
-
-/**
- * Whether the transforms show the back of an item to the player. Read from the transforms rather than from the
- * description of the item: a locator can also turn over the items it places.
- *
- * Undefined when they hold something this cannot read, or when the item is seen edge-on.
- */
-export const isTurnedOver = (transforms: string[]): boolean | undefined => {
-  // Where the front of the item looks: towards the player at first, then through each rotation, the last one first
-  let [x, y, z] = [0, 0, 1]
-  for (const [, fn, args] of [...transforms.join(' ').matchAll(/([a-zA-Z0-9]+)\(((?:[^()]|\([^()]*\))*)\)/g)].reverse()) {
-    if (fn === 'rotate3d' || fn === 'matrix3d') return undefined
-    if (!fn.startsWith('rotate')) continue
-    const angle = args.trim().match(/^(-?\d*\.?\d+(?:e-?\d+)?)(deg|grad|rad|turn)?$/)
-    if (!angle) return undefined
-    const radians = convertAngle(parseFloat(angle[1]), angle[2] ?? 'rad')
-    const [cos, sin] = [Math.cos(radians), Math.sin(radians)]
-    if (fn === 'rotateX') [y, z] = [y * cos - z * sin, y * sin + z * cos]
-    else if (fn === 'rotateY') [x, z] = [x * cos + z * sin, z * cos - x * sin]
-    else [x, y] = [x * cos - y * sin, x * sin + y * cos]
-  }
-  return Math.abs(z) < 0.001 ? undefined : z < 0
-}

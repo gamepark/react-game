@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { describe, expect, it } from 'vitest'
-import { isTurnedOver, mirrorTransforms } from './rotations.utils'
+import { mirrorTransforms } from './rotations.utils'
 
 describe('mirrorTransforms', () => {
   it('mirrors what a hand asks for, keeping the list the length it was', () => {
@@ -47,30 +47,5 @@ describe('mirrorTransforms', () => {
   it('is its own inverse', () => {
     const hover = ['translateY(-2em)', 'translateZ(10em)', 'rotateZ(-4deg)', 'scale(2)']
     expect(mirrorTransforms(mirrorTransforms(hover))).toEqual(hover)
-  })
-})
-
-describe('isTurnedOver', () => {
-  it('sees the front of an item that only moves, scales or turns flat on the table', () => {
-    expect(isTurnedOver([])).toBe(false)
-    expect(isTurnedOver(['translate3d(1em, calc(2em - var(--scroll)), 0.1em)', 'rotateZ(180deg)', 'scale(0.5)'])).toBe(false)
-  })
-
-  it('sees the back after a half turn, whatever the axis and the unit', () => {
-    expect(isTurnedOver(['translate(1em, 2em)', 'rotateY(180deg)'])).toBe(true)
-    expect(isTurnedOver(['rotateY(-180deg)', 'scale(2)'])).toBe(true)
-    expect(isTurnedOver(['rotateX(0.5turn)'])).toBe(true)
-    expect(isTurnedOver([`rotateY(${Math.PI}rad)`])).toBe(true)
-  })
-
-  it('counts every rotation: the one of the locator and the one of the item', () => {
-    expect(isTurnedOver(['rotateY(180deg)', 'translateZ(1em)', 'rotateY(180deg)'])).toBe(false)
-    expect(isTurnedOver(['rotateX(-20deg)', 'rotateZ(90deg)', 'rotateY(180deg)'])).toBe(true)
-  })
-
-  it('does not decide for what it cannot read, nor for an item seen edge-on', () => {
-    expect(isTurnedOver(['rotateY(var(--turn))'])).toBeUndefined()
-    expect(isTurnedOver(['rotate3d(0, 1, 0, 180deg)'])).toBeUndefined()
-    expect(isTurnedOver(['rotateY(90deg)'])).toBeUndefined()
   })
 })

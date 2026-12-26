@@ -46,7 +46,7 @@ export type MaterialContentProps<ItemId = any, M extends number = number> = {
   type?: M
   highlight?: boolean
   /** Whether material with 2 faces shows its back. Undefined when it is not known, or while an animation may turn it over: both faces are then highlighted. */
-  turnedOver?: boolean
+  flipped?: boolean
   playDown?: boolean
   preview?: boolean
   /**

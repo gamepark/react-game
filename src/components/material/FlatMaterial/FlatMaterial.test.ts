@@ -36,7 +36,7 @@ describe('FlatMaterialDescription.isFlippedOnTable', () => {
 })
 
 describe('FlatMaterialDescription highlight', () => {
-  const highlightedImages = (turnedOver?: boolean) => {
+  const highlightedImages = (flipped?: boolean) => {
     const images: (string | undefined)[] = []
     class HighlightedCard extends TestCard {
       getHighlightCss(_itemId: number, image?: string) {
@@ -44,7 +44,7 @@ describe('FlatMaterialDescription highlight', () => {
         return undefined
       }
     }
-    new HighlightedCard().content({ itemId: 1, highlight: true, turnedOver })
+    new HighlightedCard().content({ itemId: 1, highlight: true, flipped })
     return images
   }
 
