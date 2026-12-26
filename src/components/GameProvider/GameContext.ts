@@ -34,6 +34,8 @@ export type GameContext<Game = any, Move = any, PlayerId extends number = number
 export type PortraitLayout<PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number, RuleId extends number = number, View extends number = number> = {
   locators?: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
   material?: Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
+  /** The translated images of {@link material}. Without them, what it redefines is the same in every language */
+  materialI18n?: Record<string, Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>>
 }
 
 export type GameOrientation = 'landscape' | 'portrait' | 'any'

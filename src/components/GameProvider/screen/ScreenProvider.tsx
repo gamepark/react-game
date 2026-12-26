@@ -3,7 +3,7 @@ import { FC, PropsWithChildren, useMemo, useSyncExternalStore } from 'react'
 import { IsPortraitContext, ScreenContext } from '../../../hooks/useScreen'
 import { GameContext, gameContext } from '../GameContext'
 import { getScreenLayout } from './getScreenLayout'
-import { getScreen, listenToScreen } from './screen'
+import { getScreen, isPortraitInterface, listenToScreen } from './screen'
 
 /**
  * Gives the game context for the screen as it is held now: whoever reads the material or the locators gets the ones of the right
@@ -12,8 +12,8 @@ import { getScreen, listenToScreen } from './screen'
  */
 export const ScreenProvider: FC<PropsWithChildren<{ context: GameContext }>> = ({ context, children }) => {
   const screen = useSyncExternalStore(listenToScreen, getScreen)
-  const isPortrait = screen.orientation === 'portrait'
-  const hasPortraitLayout = isPortrait && context.portrait !== undefined
+  const isPortrait = useSyncExternalStore(listenToScreen, isPortraitInterface)
+  const hasPortraitLayout = screen.orientation === 'portrait' && context.portrait !== undefined
   const screenContext = useMemo(() => {
     if (!hasPortraitLayout) return context
     const { material, locators } = context

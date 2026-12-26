@@ -123,6 +123,7 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
                                   highlight={description.highlight(revealedItem, itemContext)}
                                   type={type} index={index} displayIndex={displayIndex} isFocused={isFocused}
                                   item={revealedItem} disabled={disabled} positionDeps={positionDeps}
+                                  isHeldToDrag={!disabled && description.isHeldToDrag(revealedItem, itemContext)}
                                   legalMoves={legalMoves}
                                   animation={animation}
                                   undo={undo} canUndo={canUndo}

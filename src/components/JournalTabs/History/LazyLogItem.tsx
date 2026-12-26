@@ -33,7 +33,9 @@ export const LazyLogItem: FC<LazyLogItemProps> = memo(({ history, itemCss, custo
 
   useEffect(() => {
     if (isVisible && ref.current) {
-      measuredHeight.current = ref.current.getBoundingClientRect().height
+      // Not getBoundingClientRect: the journal is scaled while it opens
+      const height = parseFloat(getComputedStyle(ref.current).height)
+      if (!Number.isNaN(height)) measuredHeight.current = height
     }
   }, [isVisible])
 

@@ -13,9 +13,31 @@ const holdConstraint = { delay: 200, tolerance: 5 }
 /** Takes an item as soon as the pointer moves, or once the finger has been held still for the items that ask for it */
 export class ItemSensor extends PointerSensor {
   constructor(props: PointerSensorProps) {
-    super(isHeld(props) ? { ...props, options: { ...props.options, activationConstraint: holdConstraint } } : props)
+    super(isHeld(props) ? holdProps(props) : props)
   }
 }
+
+let heldItemDragged = false
+
+/** Whether an item that had to be held is being dragged now: the finger must not scroll the page any more */
+export const isHeldItemDragged = () => heldItemDragged
+
+const holdProps = (props: PointerSensorProps): PointerSensorProps => ({
+  ...props,
+  options: { ...props.options, activationConstraint: holdConstraint },
+  onStart: coordinates => {
+    heldItemDragged = true
+    props.onStart(coordinates)
+  },
+  onEnd: () => {
+    heldItemDragged = false
+    props.onEnd()
+  },
+  onCancel: () => {
+    heldItemDragged = false
+    props.onCancel()
+  }
+})
 
 const isHeld = ({ event, active, context, options }: PointerSensorProps) => {
   if ((event as PointerEvent).pointerType !== 'touch') return false

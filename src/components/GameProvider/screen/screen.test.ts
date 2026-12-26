@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fitTableHeight } from './fitTableHeight'
 import { getScreenLayout } from './getScreenLayout'
-import { computeScreen, getGameOrientation, getScreen, listenToScreen, PortraitScreen } from './screen'
+import { computePortraitInterface, computeScreen, getGameOrientation, getScreen, listenToScreen, PortraitScreen } from './screen'
 
 const landscape = { orientation: 'landscape' }
 
@@ -33,6 +33,15 @@ describe('computeScreen', () => {
   })
 
   it('is always portrait for a portrait game', () => expect(computeScreen('portrait', false, 1600, 900).orientation).toBe('portrait'))
+})
+
+describe('computePortraitInterface', () => {
+  it('follows the window, even for a portrait game', () => {
+    expect(computePortraitInterface('portrait', false)).toBe(false)
+    expect(computePortraitInterface('portrait', true)).toBe(true)
+    expect(computePortraitInterface('any', true)).toBe(true)
+  })
+  it('is never portrait for a landscape game', () => expect(computePortraitInterface('landscape', true)).toBe(false))
 })
 
 describe('fitTableHeight', () => {

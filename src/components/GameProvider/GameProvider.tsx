@@ -1,7 +1,7 @@
 import { ConsoleApiName, datadogLogs, StatusType } from '@datadog/browser-logs'
 import { css, Global, Theme, ThemeProvider } from '@emotion/react'
 import { LocalGameProvider, LocalGameProviderProps, RemoteGameProvider, TRPCProvider } from '@gamepark/react-client'
-import { merge, pickBy } from 'es-toolkit'
+import { merge } from 'es-toolkit'
 import { PropsWithChildren, useEffect } from 'react'
 import { BackgroundTheme, defaultTheme } from '../../css'
 import { normalize } from '../../css/normalize'
@@ -17,6 +17,7 @@ import { GameErrorBoundary } from './GameErrorBoundary'
 import { getGameOrientation, setGameOrientation } from './screen/screen'
 import { ScreenProvider } from './screen/ScreenProvider'
 import { SoundsMutedSync } from './SoundsMutedSync'
+import { translateMaterial } from './translateMaterial'
 import { TutorialProgressReporter } from './TutorialProgressReporter'
 
 const query = new URLSearchParams(window.location.search)
@@ -46,14 +47,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
 
   if (leavingForPlatform) return null
 
-  if (props.material && materialI18n && locale in materialI18n) {
-    merge(props.material, materialI18n[locale])
-    const portraitMaterial = props.portrait?.material
-    if (portraitMaterial) {
-      // Only the types it redefines: the others are the ones of the landscape layout
-      merge(portraitMaterial, pickBy(materialI18n[locale], (_, type) => type in portraitMaterial))
-    }
-  }
+  translateMaterial(props.material, materialI18n?.[locale], props.portrait?.material, props.portrait?.materialI18n?.[locale])
   // Mounted inside the game provider, never above it: both providers are what supply the redux store, and the
   // sounds read the game state through it. Built once here rather than written into each branch, so the two
   // cannot drift apart.

@@ -30,13 +30,19 @@ export const computeScreen = (gameOrientation: GameOrientation, isPortrait: bool
  */
 let gameOrientation: GameOrientation = 'landscape'
 let screen: Screen = landscapeScreen
+let portraitInterface = false
 const listeners = new Set<() => void>()
+
+/** The interface follows the window, also around the table of a portrait game: on a computer, it must not cover the whole width */
+export const computePortraitInterface = (gameOrientation: GameOrientation, isPortrait: boolean) => gameOrientation !== 'landscape' && isPortrait
+
+const isWindowPortrait = () => typeof window !== 'undefined' && window.matchMedia('(orientation: portrait)').matches
 
 /** The media query is the one of the CSS. The root element gives the size of the page, which neither the native zoom nor the keyboard changes */
 const readScreen = (): Screen => {
   if (gameOrientation === 'landscape' || typeof window === 'undefined') return landscapeScreen
   const { clientWidth, clientHeight } = document.documentElement
-  return computeScreen(gameOrientation, window.matchMedia('(orientation: portrait)').matches, clientWidth, clientHeight)
+  return computeScreen(gameOrientation, isWindowPortrait(), clientWidth, clientHeight)
 }
 
 const isSameScreen = (a: Screen, b: Screen) =>
@@ -44,8 +50,10 @@ const isSameScreen = (a: Screen, b: Screen) =>
 
 const updateScreen = () => {
   const next = readScreen()
-  if (isSameScreen(screen, next)) return
-  screen = next
+  const nextInterface = computePortraitInterface(gameOrientation, isWindowPortrait())
+  if (isSameScreen(screen, next) && portraitInterface === nextInterface) return
+  if (!isSameScreen(screen, next)) screen = next
+  portraitInterface = nextInterface
   listeners.forEach(listener => listener())
 }
 
@@ -54,9 +62,12 @@ export const setGameOrientation = (orientation: GameOrientation) => {
   if (orientation === gameOrientation) return
   gameOrientation = orientation
   screen = readScreen()
+  portraitInterface = computePortraitInterface(gameOrientation, isWindowPortrait())
 }
 
 export const getScreen = () => screen
+
+export const isPortraitInterface = () => portraitInterface
 
 /** Whether the game can be played on a vertical screen. It never changes during a game */
 export const isPortraitGame = () => gameOrientation !== 'landscape'

@@ -6,7 +6,7 @@ import { CSSProperties, FC, HTMLAttributes, ReactNode, useCallback, useEffect, u
 import { ReactZoomPanPinchContentRef, TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 import { fontSizeCss, perspectiveCss } from '../../../css'
 import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../../../hooks'
-import { useIsPortrait } from '../../../hooks/useScreen'
+import { useScreen } from '../../../hooks/useScreen'
 import { getItemFromContext } from '../../../locators'
 import { calculateBounds, getMouseBoundedPosition } from '../../../utilities/zoom-pan-pinch'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
@@ -60,7 +60,7 @@ const disabledPanning = { disabled: true }
 const DraggingState = ({ children }: { children: (dragging: boolean) => ReactNode }) => children(useDraggedItem() !== undefined)
 
 export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
-  const isPortrait = useIsPortrait()
+  const isPortrait = useScreen().orientation === 'portrait'
   const {
     collisionAlgorithm,
     snapToCenter = true,
@@ -141,11 +141,16 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
   }, [enableZoom])
 
   // Another table when the player turns their phone: it is seen whole again
-  const shownInPortrait = useRef(isPortrait)
+  // A vertical table can also change height with the screen: when it was seen whole, it stays so
+  const shown = useRef({ isPortrait, minScale })
   useEffect(() => {
-    if (shownInPortrait.current === isPortrait) return
-    shownInPortrait.current = isPortrait
-    zoomRef.current?.centerView(minScale, 0)
+    const previous = shown.current
+    shown.current = { isPortrait, minScale }
+    if (!zoomRef.current) return
+    const isTurned = previous.isPortrait !== isPortrait
+    const isResized = isPortrait && previous.minScale !== minScale
+    const wasSeenWhole = zoomRef.current.instance.state.scale <= Math.max(previous.minScale, minScale) * 1.001
+    if (isTurned || (isResized && wasSeenWhole)) zoomRef.current.centerView(minScale, 0)
   }, [isPortrait, minScale])
 
   // When in-app zoom is enabled, disable native zoom; otherwise allow pinch-to-zoom

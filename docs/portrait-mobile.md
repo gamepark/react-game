@@ -33,6 +33,8 @@ class PortraitHandLocator extends PlayerHandLocator {
 ```
 
 - `portrait` sur `GameProvider` suffit à dire que le jeu se joue dans les deux sens. `orientation="any"` reste accepté.
+- `orientation="portrait"` : la table est toujours en portrait. L'interface (bandeau, menus, dialogues) suit la fenêtre : sur ordinateur, elle reste celle du paysage.
+- `materialI18n` traduit aussi les descriptions du portrait, sauf les images qu'elles redéfinissent. Celles-ci se traduisent avec `portrait.materialI18n`.
 - Un locator ou une description se lit par `context.locators` et `context.material`. Un jeu qui importe directement l'instance obtient toujours la version paysage.
 - Sans `popup.portrait`, le tutoriel ignore le décalage horizontal en portrait : la popup prend toute la largeur.
 
@@ -60,7 +62,7 @@ Ni rechargement de la page, ni écran de chargement : le joueur garde son messag
 
 - **`zoom={false}`** laisse le zoom natif de la page. Deux doigts zooment aussi depuis une pièce déplaçable ; un doigt la déplace toujours.
 - **`maxZoom`** sur `GameTable` : combien de fois plus grand que la table entière le zoom peut aller. La table est dessinée à la taille où on la voit d'abord. Dessinée plus grande, elle occupe la mémoire de sa plus grande taille en permanence, et Safari ferme la page quand il n'en a plus.
-- **`isHeldToDrag`** sur une `MaterialDescription` : il faut garder le doigt immobile un instant avant de déplacer la pièce. Utile dans une zone qui défile.
+- **`isHeldToDrag`** sur une `MaterialDescription` : il faut garder le doigt immobile un instant avant de déplacer la pièce. Utile dans une zone qui défile : un doigt qui glisse sur la pièce fait défiler la zone.
 
 ## Ce que le framework adapte seul
 

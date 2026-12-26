@@ -2,7 +2,7 @@ import { css, useTheme } from '@emotion/react'
 import { faPaperPlane } from '@fortawesome/free-regular-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Message, useSendMessage } from '@gamepark/react-client'
-import { FC, FormEvent, useEffect, useRef, useState } from 'react'
+import { FC, FormEvent, MouseEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buttonResetCss } from '../../../css'
 import { useIsPortrait } from '../../../hooks/useScreen'
@@ -69,11 +69,14 @@ export const ChatInput: FC<ChatInputProps> = (props) => {
   return (
     <form css={[messageBar, messageBarPalette, theme.journal?.chatBar, !open && hidden]} onSubmit={doSubmit}>
       <input ref={inputRef} type="text" placeholder={t('Type a message')!} css={[textInputCss, isPortrait && portraitInputCss]} value={text} onChange={event => setText(event.target.value)}/>
-      <button disabled={!text} aria-label={t('Send')!} title={t('Send')!} css={[buttonResetCss, sendButtonStyle, !text && disableSubmit]}><FontAwesomeIcon
+      <button disabled={!text} onMouseDown={keepFocus} aria-label={t('Send')!} title={t('Send')!} css={[buttonResetCss, sendButtonStyle, !text && disableSubmit]}><FontAwesomeIcon
         css={!text && transparent} icon={faPaperPlane}/></button>
     </form>
   )
 }
+
+/** The field keeps the focus: losing it closes the keyboard, and the button would move away from the finger before the click */
+const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 const disableSubmit = css`
   cursor: not-allowed;

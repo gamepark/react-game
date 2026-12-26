@@ -222,14 +222,38 @@ const portraitStyle = css`
   padding: 4em 0.8em 1.6em;
 `
 
+/**
+ * With many players, the table slides sideways and the rest of the result stays in place.
+ * The same element scrolls both ways: a table with a scroll of its own would take its sticky header away with it.
+ */
 const portraitContent = css`
   margin: 0;
   font-size: 2.1em;
+  overflow: auto;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(min-content, 100%);
+  align-content: start;
+
+  > * {
+    position: sticky;
+    left: 0;
+    width: 100cqw;
+    min-width: 0;
+  }
+
+  > h2 {
+    margin: 0 0 0.5em;
+  }
 `
 
-/** With many players, the table slides sideways and the rest of the result stays in place */
 const portraitGrid = css`
-  overflow-x: auto;
+  && {
+    position: static;
+    width: auto;
+    min-width: auto;
+  }
+
   padding: 0.5em 0;
 
   > div {
