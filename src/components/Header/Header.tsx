@@ -1,5 +1,6 @@
 import { css, Interpolation, Theme, ThemeProvider, useTheme } from '@emotion/react'
 import { HTMLAttributes } from 'react'
+import { useOpponentWithMaxTime, useRules, useUndo } from '../../hooks'
 import { useIsPortrait } from '../../hooks/useScreen'
 
 export type HeaderProps = {
@@ -28,10 +29,25 @@ export const Header = ({ buttonsCss, children, ...props }: HeaderProps) => {
   ]
   return (
     <ThemeProvider theme={t => ({ ...t, buttons: resolvedButtonsCss })}>
-      <div css={[headerStyle, isPortrait && portraitHeaderStyle, theme.header?.bar]} {...props}>
-        <h1 css={[titleStyle, isPortrait && portraitTitleStyle]}>{children}</h1>
-      </div>
+      {isPortrait
+        ? <PortraitHeaderBar {...props}>{children}</PortraitHeaderBar>
+        : <div css={[headerStyle, theme.header?.bar]} {...props}><h1 css={titleStyle}>{children}</h1></div>
+      }
     </ThemeProvider>
+  )
+}
+
+/** The text is centered on the screen, and moves to the left when a button comes out beside the menu */
+const PortraitHeaderBar = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => {
+  const theme = useTheme()
+  const [, canUndo] = useUndo()
+  const canEject = useOpponentWithMaxTime(0) !== undefined
+  const gameOver = useRules()?.isOver()
+  const hasPopButton = canUndo() || canEject || gameOver
+  return (
+    <div css={[headerStyle, portraitHeaderStyle, hasPopButton && besidePopButtonStyle, theme.header?.bar]} {...props}>
+      <h1 css={[titleStyle, portraitTitleStyle]}>{children}</h1>
+    </div>
   )
 }
 
@@ -62,15 +78,18 @@ const titleStyle = css`
 `
 
 /**
- * The whole sentence, on several lines, between the button of the journal and the one of the menu. The button that undoes
- * the last move always has its room beside the menu: the text does not move when it comes.
+ * The whole sentence, on several lines, between the button of the journal and the one of the menu
  */
 const portraitHeaderStyle = css`
   display: flex;
   align-items: center;
   justify-content: center;
   height: calc(7em / var(--gp-scale));
-  padding: 0 15.7em 0 8.5em;
+  padding: 0 8.5em;
+`
+
+const besidePopButtonStyle = css`
+  padding-right: 15.7em;
 `
 
 const portraitTitleStyle = css`

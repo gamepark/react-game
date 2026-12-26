@@ -152,7 +152,7 @@ Ils appartiennent au framework : aucun jeu ne devrait avoir à les corriger. Con
 | Constat | Proposition |
 |---|---|
 | Une seule ligne, coupée par « … » : il reste environ 260 px, soit une vingtaine de caractères | Jusqu'à 3 lignes, centrées, taille de texte adaptée à la largeur |
-| Le bouton d'annulation (et celui d'exclusion) glisse à gauche du menu, par-dessus le texte | Une place toujours réservée à l'annulation, pour que le texte ne bouge pas quand elle apparaît |
+| Le bouton d'annulation (et celui d'exclusion) glisse à gauche du menu, par-dessus le texte | Le texte est centré sur l'écran, et se décale à gauche tant qu'un bouton est sorti à côté du menu |
 | Deux boutons surgissants côte à côte prendraient trop de largeur | Le second se place sous le bouton de menu |
 
 La hauteur du bandeau reste de 7 em : la table n'a rien à changer. Une phrase trop longue pour 3 lignes se raccourcit dans le jeu, avec `useScreen()`.
