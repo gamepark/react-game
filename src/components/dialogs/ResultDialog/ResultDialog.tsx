@@ -13,6 +13,7 @@ import { gameContext } from '../../GameProvider'
 import { Medal } from '../../menus'
 import { REVEAL_LINE_DURATION, REVEAL_SLIDE_DURATION, revealLineTime, ResultReveal, ResultText, useResultReveal } from '../../Scoring'
 import { NavButton } from '../../menus/Menu/NavButton'
+import { playUrl, usePlayAgainUrl } from '../../menus/Menu/usePlayUrl'
 import { RestartTutorialButton } from '../../menus/RestartTutorialButton'
 import { DialogProps } from '../Dialog'
 import { RulesDialog } from '../RulesDialog'
@@ -39,6 +40,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
   const gameMode = useGameSelector((state) => state.gameMode)
   const tournament = useGameSelector((state) => state.tournament)
   const scoringCells = useScoringHeader()
+  const playAgainUrl = usePlayAgainUrl()
   const reveal = useResultReveal()
   const revealLines = useScoringRevealLines()
   const seats = usePlayerIds()
@@ -61,7 +63,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
             <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}`}>{t('Back to Game Park')}</NavButton>
           }
           {gameMode === GameMode.COMPETITIVE &&
-            <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/play/competitive?auto=true`}>
+            <NavButton css={theme.dialog.buttons} url={playAgainUrl}>
               {t('Play again')}
             </NavButton>
           }
@@ -100,7 +102,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
             <p css={css`white-space: break-spaces;`}>{t('tuto.over')}</p>
             <p css={buttonsLine}>
               <RestartTutorialButton css={theme.dialog.buttons}/>
-              <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/play`}>
+              <NavButton css={theme.dialog.buttons} url={playUrl(locale, context.game)}>
                 <FontAwesomeIcon icon={faChessPawn}/>{t('Play')}
               </NavButton>
             </p>

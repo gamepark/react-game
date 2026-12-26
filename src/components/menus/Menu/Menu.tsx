@@ -26,6 +26,7 @@ import { TimeStatsButton } from '../TimeStatsButton'
 import { UndoButton, UndoPopButton } from '../UndoButton'
 import { LogoIcon } from './LogoIcon'
 import { NavButton } from './NavButton'
+import { usePlayAgainUrl } from './usePlayUrl'
 
 export type MenuProps = {
   /**
@@ -57,6 +58,7 @@ export const Menu = (props: MenuProps) => {
   const canGiveUp = !gameOver && playerId !== undefined && gameId !== undefined
   const canPlayAgain = gameOver && playerId !== undefined && gameMode === GameMode.COMPETITIVE
   const goToRanking = gameOver && gameMode === GameMode.COMPETITIVE
+  const playAgainUrl = usePlayAgainUrl()
   const [ejectPlayerDialogOpen, setEjectPlayerDialogOpen] = useState(false)
   const [resultDialogOpen, setResultDialogOpen] = useState(false)
   const [resultDialogAutoOpen, setResultDialogAutoOpen] = useState(false)
@@ -94,7 +96,7 @@ export const Menu = (props: MenuProps) => {
         <NavButton url={`${PLATFORM_URI}/${locale}/board-games/${game}`}><LogoIcon css={buttonLogoIconCss}/>{t('Back to Game Park')}</NavButton>
         {gameOver && <ResultButton onClick={() => setResultDialogOpen(true)}/>}
         {canPlayAgain &&
-          <NavButton url={`${PLATFORM_URI}/${locale}/board-games/${game}/play/competitive?auto=true`}><FontAwesomeIcon icon={faChessPawn}/>{t('Play again')}</NavButton>
+          <NavButton url={playAgainUrl}><FontAwesomeIcon icon={faChessPawn}/>{t('Play again')}</NavButton>
         }
         {goToRanking &&
           <NavButton url={`${PLATFORM_URI}/${locale}/board-games/${game}/ranking`}>
