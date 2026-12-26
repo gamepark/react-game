@@ -4,6 +4,7 @@ import { isEqual } from 'es-toolkit'
 import { memo, useRef } from 'react'
 import { MaterialContextRefContext, useLegalMoves, useMaterialContext, useMaterialContextRef } from '../../../hooks'
 import { getLocationOriginCss } from '../../../locators'
+import { Screen } from '../../GameProvider'
 import { ItemMenuWrapper } from '../ItemMenuWrapper'
 import { MaterialDescription } from '../MaterialDescription'
 import { StaticItem, useFocusContext } from './focus'
@@ -39,7 +40,7 @@ const StaticItemsTypeDisplay = ({ description, ...props }: StaticItemsTypeDispla
     {description.getStaticItems(context).map((item, index) => {
       return [...Array(item.quantity ?? 1)].map((_, displayIndex) =>
         <StaticItemDisplay key={`${index}_${displayIndex}`} description={description} index={index} displayIndex={displayIndex} item={item}
-                           legalMoves={legalMoves} gameOver={gameOver} {...props}/>
+                           legalMoves={legalMoves} gameOver={gameOver} screen={context.screen} {...props}/>
       )
     })}
   </MaterialContextRefContext.Provider>
@@ -52,9 +53,10 @@ type StaticItemDisplayProps = StaticItemsTypeDisplayProps & {
   boundaries: GridBoundaries
   legalMoves: MaterialMove[]
   gameOver: boolean
+  screen: Screen
 }
 
-const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, ...props }: StaticItemDisplayProps) => {
+const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, screen, ...props }: StaticItemDisplayProps) => {
   const context = useMaterialContextRef()
   const locator = context.locators[item.location.type]
   const { focus } = useFocusContext()
@@ -78,6 +80,7 @@ const StaticItemDisplay = memo(StaticItemDisplayBase, (prev, next) => {
   if (!isEqual(prev.boundaries, next.boundaries)) return false
   if (prev.legalMoves !== next.legalMoves) return false
   if (prev.gameOver !== next.gameOver) return false
+  if (prev.screen !== next.screen) return false
   return true
 })
 

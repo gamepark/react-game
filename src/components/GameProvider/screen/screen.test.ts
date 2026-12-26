@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { fitTableHeight } from './fitTableHeight'
+import { getScreenLayout } from './getScreenLayout'
+import { computeScreen, getGameOrientation, getScreen, listenToScreen, PortraitScreen } from './screen'
+
+const landscape = { orientation: 'landscape' }
+
+describe('getGameOrientation', () => {
+  it('is landscape for a game that says nothing', () => expect(getGameOrientation({})).toBe('landscape'))
+  it('is both for a game with a portrait layout', () => expect(getGameOrientation({ portrait: {} })).toBe('any'))
+  it('is what the game says', () => expect(getGameOrientation({ orientation: 'portrait', portrait: {} })).toBe('portrait'))
+})
+
+describe('computeScreen', () => {
+  it('stays the same object for a landscape game, however the phone is held', () => {
+    expect(computeScreen('landscape', true, 390, 844)).toBe(computeScreen('landscape', false, 844, 390))
+    expect(computeScreen('landscape', true, 390, 844)).toEqual(landscape)
+    expect(getScreen()).toEqual(landscape)
+  })
+
+  it('never listens to the screen for a landscape game', () => {
+    // There is no window here: listening would throw
+    expect(() => listenToScreen(() => {})()).not.toThrow()
+  })
+
+  it('follows the phone for a game that plays either way', () => {
+    expect(computeScreen('any', false, 844, 390)).toEqual(landscape)
+    expect(computeScreen('any', true, 390, 844).orientation).toBe('portrait')
+  })
+
+  it('changes by steps: a few pixels do not move the table', () => {
+    expect(computeScreen('any', true, 390, 664)).toEqual(computeScreen('any', true, 390, 668))
+  })
+
+  it('is always portrait for a portrait game', () => expect(computeScreen('portrait', false, 1600, 900).orientation).toBe('portrait'))
+})
+
+describe('fitTableHeight', () => {
+  const screen = (width: number, height: number) => computeScreen('any', true, width, height) as PortraitScreen
+
+  it('fills the screen under the header without going over it', () => {
+    for (const [width, height] of [[390, 844], [390, 664], [320, 568], [768, 1024]]) {
+      const available = 56 * 0.93 * height / width
+      const tableHeight = fitTableHeight(screen(width, height), 56)
+      expect(tableHeight).toBeLessThanOrEqual(available)
+      expect(tableHeight).toBeGreaterThan(available - 4)
+    }
+  })
+
+  it('respects the bounds', () => {
+    expect(fitTableHeight(screen(768, 1024), 56, { min: 82 })).toBe(82)
+    expect(fitTableHeight(screen(300, 900), 56, { max: 124 })).toBe(124)
+  })
+})
+
+describe('getScreenLayout', () => {
+  const [hand, deck, portraitHand] = [{}, {}, {}] as any[]
+  const layouts = { locators: { 1: hand, 2: deck }, material: {}, portrait: { locators: { 1: portraitHand } } }
+
+  it('replaces only the locators of the portrait layout', () => {
+    const { locators, material } = getScreenLayout(layouts, { orientation: 'portrait', ratio: 0.5 })
+    expect(locators![1]).toBe(portraitHand)
+    expect(locators![2]).toBe(deck)
+    expect(material).toBe(layouts.material)
+  })
+
+  it('keeps the same objects in landscape', () => {
+    expect(getScreenLayout(layouts, { orientation: 'landscape' }).locators).toBe(layouts.locators)
+  })
+})

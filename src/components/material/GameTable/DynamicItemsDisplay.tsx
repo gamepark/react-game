@@ -118,7 +118,7 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
         )
         const disabled = !legalMoves.some(move => description.canDrag(move, itemContext))
         const rawPositionDeps = locator?.getFullPositionDependencies(revealedItem.location, context)
-        const positionDeps = rawPositionDeps === undefined ? undefined : [rawPositionDeps, context.rules.game.view, gameOver]
+        const positionDeps = rawPositionDeps === undefined ? undefined : [rawPositionDeps, context.rules.game.view, gameOver, context.screen]
         return <DraggableMaterial key={`${type}_${index}_${displayIndex}`}
                                   highlight={description.highlight(revealedItem, itemContext)}
                                   type={type} index={index} displayIndex={displayIndex} isFocused={isFocused}

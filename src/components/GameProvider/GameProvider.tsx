@@ -1,10 +1,11 @@
 import { ConsoleApiName, datadogLogs, StatusType } from '@datadog/browser-logs'
 import { css, Global, Theme, ThemeProvider } from '@emotion/react'
 import { LocalGameProvider, LocalGameProviderProps, RemoteGameProvider, TRPCProvider } from '@gamepark/react-client'
-import { merge } from 'es-toolkit'
-import { PropsWithChildren, useEffect } from 'react'
+import { merge, pickBy } from 'es-toolkit'
+import { PropsWithChildren, useEffect, useMemo } from 'react'
 import { BackgroundTheme, defaultTheme } from '../../css'
 import { normalize } from '../../css/normalize'
+import { useScreen } from '../../hooks/useScreen'
 import { DeepPartial } from '../../utilities'
 import { redirectToPlatformGamePage } from '../../utilities/platform.util'
 import { setupTranslation } from '../../utilities/translation.util'
@@ -14,6 +15,8 @@ import { wrapRulesWithTutorial } from '../tutorial/TutorialRulesWrapper'
 import { ConnectionStatusReporter } from './ConnectionStatusReporter'
 import { GameContext, gameContext } from './GameContext'
 import { GameErrorBoundary } from './GameErrorBoundary'
+import { getScreenLayout } from './screen/getScreenLayout'
+import { getGameOrientation, setGameOrientation } from './screen/screen'
 import { SoundsMutedSync } from './SoundsMutedSync'
 import { TutorialProgressReporter } from './TutorialProgressReporter'
 
@@ -40,10 +43,18 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
     }
   }, [props.tutorial, props.Rules])
 
+  setGameOrientation(getGameOrientation(props))
+  const context = useScreenContext(props as GameContext)
+
   if (leavingForPlatform) return null
 
   if (props.material && materialI18n && locale in materialI18n) {
     merge(props.material, materialI18n[locale])
+    const portraitMaterial = props.portrait?.material
+    if (portraitMaterial) {
+      // Only the types it redefines: the others are the ones of the landscape layout
+      merge(portraitMaterial, pickBy(materialI18n[locale], (_, type) => type in portraitMaterial))
+    }
   }
   // Mounted inside the game provider, never above it: both providers are what supply the redux store, and the
   // sounds read the game state through it. Built once here rather than written into each branch, so the two
@@ -51,7 +62,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   const content = <>{children}<DefaultMaterialGameSounds/><SoundsMutedSync/></>
   return (
     <GameErrorBoundary>
-      <gameContext.Provider value={props as GameContext}>
+      <gameContext.Provider value={context}>
         <ThemeProvider theme={merge(defaultTheme, theme) as Theme}>
           <Global styles={[normalize, globalCss]}/>
           <TRPCProvider>
@@ -64,6 +75,18 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
       </gameContext.Provider>
     </GameErrorBoundary>
   )
+}
+
+/** The context for the screen as it is held now: whoever reads the material or the locators gets the ones of the right layout */
+const useScreenContext = (context: GameContext): GameContext => {
+  const screen = useScreen()
+  const { material, locators, portrait } = context
+  const isPortrait = screen.orientation === 'portrait' && portrait !== undefined
+  const layout = useMemo(
+    () => isPortrait ? { ...getScreenLayout({ material, locators, portrait }, screen), landscape: { material, locators } } : undefined,
+    [isPortrait, material, locators, portrait?.material, portrait?.locators]
+  )
+  return layout ? { ...context, ...layout } : context
 }
 
 // Init Datadog logs

@@ -198,6 +198,14 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
   const onDragMove = useCallback((event: DragMoveEvent) => isDraggingParent && setParentTransform(event.delta), [isDraggingParent])
   useDndMonitor({ onDragStart, onDragMove })
 
+  // When the player turns their phone, everything takes its new place at once instead of sliding across the screen
+  const { screen } = context
+  const shownScreen = useRef(screen)
+  const isTurned = shownScreen.current !== screen
+  useEffect(() => {
+    shownScreen.current = screen
+  }, [screen])
+
   const locationOriginCss = getLocationOriginCss(boundaries, locator?.getLocationOrigin(item.location, itemContext))
 
   return <>
@@ -205,7 +213,7 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
                  isFocused={isFocused}
                  css={[
                    locationOriginCss,
-                   !applyTransform && !animating && transformTransition,
+                   !applyTransform && !animating && !isTurned && transformTransition,
                    !disabled && noTouchAction,
                    !disabled && (transform ? grabbingCursor : grabCursor),
                    animationWrapperCss

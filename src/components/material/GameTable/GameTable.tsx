@@ -6,6 +6,7 @@ import { CSSProperties, FC, HTMLAttributes, ReactNode, useCallback, useEffect, u
 import { ReactZoomPanPinchContentRef, TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 import { fontSizeCss, perspectiveCss } from '../../../css'
 import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../../../hooks'
+import { useIsPortrait, useScreen } from '../../../hooks/useScreen'
 import { calculateBounds, getMouseBoundedPosition } from '../../../utilities/zoom-pan-pinch'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
@@ -28,7 +29,12 @@ export type GameTableProps = {
   tableFontSize?: number
   verticalCenter?: boolean
   zoom?: boolean
+  /** What changes when the screen is held vertically. Used by the games that play in portrait (see {@link GameContext.portrait}) */
+  portrait?: Partial<TableDimensions>
 } & HTMLAttributes<HTMLDivElement>
+
+/** The props of the table a portrait layout can change */
+export type TableDimensions = Pick<GameTableProps, 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'margin' | 'tableFontSize' | 'verticalCenter' | 'zoom'>
 
 type Margin = NonNullable<GameTableProps['margin']>
 
@@ -45,7 +51,12 @@ const disabledPanning = { disabled: true }
  */
 const DraggingState = ({ children }: { children: (dragging: boolean) => ReactNode }) => children(useDraggedItem() !== undefined)
 
-export const GameTable: FC<GameTableProps> = (
+export const GameTable: FC<GameTableProps> = ({ portrait, ...props }) => {
+  const isPortrait = useIsPortrait()
+  return <ScreenTable {...props} {...(isPortrait ? portrait : undefined)}/>
+}
+
+const ScreenTable: FC<Omit<GameTableProps, 'portrait'>> = (
   {
     collisionAlgorithm,
     snapToCenter = true,
@@ -112,6 +123,15 @@ export const GameTable: FC<GameTableProps> = (
     window.addEventListener('resize', handler)
     return () => window.removeEventListener('resize', handler)
   }, [enableZoom])
+
+  // Another table when the player turns their phone: it is seen whole again
+  const { orientation } = useScreen()
+  const shownOrientation = useRef(orientation)
+  useEffect(() => {
+    if (shownOrientation.current === orientation) return
+    shownOrientation.current = orientation
+    zoomRef.current?.centerView(minScale, 0)
+  }, [orientation, minScale])
 
   // When in-app zoom is enabled, disable native zoom; otherwise allow pinch-to-zoom
   useEffect(() => {
