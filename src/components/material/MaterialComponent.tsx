@@ -9,6 +9,8 @@ export type MaterialComponentProps<M extends number = number, ItemId = any> = {
   itemIndex?: number
   displayIndex?: number
   highlight?: boolean
+  /** Whether material with 2 faces shows its back (see {@link MaterialContentProps}). */
+  turnedOver?: boolean
   playDown?: boolean
   preview?: boolean
   /** What to display on the back face of material that has 2 faces (see {@link MaterialContentProps}). */
@@ -16,7 +18,7 @@ export type MaterialComponentProps<M extends number = number, ItemId = any> = {
 } & HTMLAttributes<HTMLElement>
 
 export const MaterialComponent = memo(forwardRef<HTMLDivElement, MaterialComponentProps>((
-  { type, itemId, itemIndex, displayIndex, highlight, playDown, preview, backChildren, ...props }, ref
+  { type, itemId, itemIndex, displayIndex, highlight, turnedOver, playDown, preview, backChildren, ...props }, ref
 ) => {
   const description = useMaterialDescription(type)
 
@@ -29,7 +31,7 @@ export const MaterialComponent = memo(forwardRef<HTMLDivElement, MaterialCompone
   return (
     <div ref={ref} css={componentCss} {...props}>
       <div css={hoverWrapper}>
-        {description.content({ type, itemId, highlight, playDown, preview, backChildren, itemIndex, displayIndex, ...props })}
+        {description.content({ type, itemId, highlight, turnedOver, playDown, preview, backChildren, itemIndex, displayIndex, ...props })}
       </div>
     </div>
   )

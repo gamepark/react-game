@@ -1,6 +1,6 @@
 import { css, Interpolation, Theme } from '@emotion/react'
 import { HiddenMaterialRules, HidingSecretsStrategy, MaterialItem } from '@gamepark/rules-api'
-import { backgroundCss, borderRadiusCss, maskedShineEffect, playDownCss, shadowCss, shineEffect, sizeCss, transformCss } from '../../../css'
+import { backgroundCss, borderRadiusCss, maskedShineEffect, playDownCss, shadowCss, shineEffect, ShineMask, sizeCss, transformCss } from '../../../css'
 import { ItemContext, MaterialContext } from '../../../locators'
 import { mirrorTransforms } from '../animations'
 import { MaterialContentProps } from '../MaterialDescription'
@@ -147,13 +147,16 @@ export abstract class FlatMaterialDescription<P extends number = number, M exten
    * gives it as children or as backChildren (see {@link Locator.getParentFace}). A face turned away from the
    * player is hidden by its backface-visibility, which takes it and its children out of the page altogether,
    * pointer events included, which is exactly what a location printed on the other face has to be.
+   * Only the face that is up is highlighted, when it is known: the browser animates the other one at the same cost.
    */
-  contentWithBackChildren = ({ itemId, itemIndex, displayIndex, highlight, playDown, preview, children, backChildren }: MaterialContentProps<ItemId, M>) => {
+  contentWithBackChildren = ({ itemId, itemIndex, displayIndex, highlight, turnedOver, playDown, preview, children, backChildren }: MaterialContentProps<ItemId, M>) => {
     const image = this.getImage(itemId, itemIndex, displayIndex)
     const backImage = this.getBackImage(itemId, itemIndex, displayIndex)
     const size = this.getSize(itemId)
     const borderRadius = this.getBorderRadius(itemId)
     const transparency = this.hasTransparency(itemId)
+    const highlightFront = highlight && turnedOver !== true
+    const highlightBack = highlight && turnedOver !== false
     return <>
       <div css={[
         faceCss,
@@ -161,12 +164,13 @@ export abstract class FlatMaterialDescription<P extends number = number, M exten
         sizeCss(size.width, size.height),
         image && [backgroundCss(image), !transparency && shadowCss],
         borderRadius && borderRadiusCss(borderRadius),
-        highlight ? this.getHighlightCss(itemId, image) : (playDown && playDownCss(transparency)),
+        highlightFront ? this.getHighlightCss(itemId, image) : (playDown && playDownCss(transparency)),
         preview && previewCss,
         // We must add a little of translateZ since Safari/Chrome on iOS consider the two faces at the same level, so the backface-visibility is wrongly applied
         transformCss('translateZ(0.001px)')
       ]}>
         {children}
+        {highlightFront && transparency && <ShineMask/>}
       </div>
       {backImage && <div css={[
         faceCss,
@@ -175,10 +179,11 @@ export abstract class FlatMaterialDescription<P extends number = number, M exten
         backgroundCss(backImage), !transparency && shadowCss,
         borderRadius && borderRadiusCss(borderRadius),
         transformCss('rotateY(-180deg)'),
-        highlight ? this.getHighlightCss(itemId, backImage) : (playDown && playDownCss(transparency)),
+        highlightBack ? this.getHighlightCss(itemId, backImage) : (playDown && playDownCss(transparency)),
         preview && previewCss
       ]}>
         {backChildren}
+        {highlightBack && transparency && <ShineMask/>}
       </div>}
     </>
   }

@@ -10,7 +10,7 @@ import { useDraggedItem, useMaterialContextRef, usePlay } from '../../../hooks'
 import { LocationFocusRef, useExpectedDropLocations, useItemLocations } from '../../../hooks/useItemLocations'
 import { ParentFace } from '../../../locators'
 import { combineEventListeners } from '../../../utilities'
-import { toSingleRotation } from '../animations'
+import { isTurnedOver, toSingleRotation } from '../animations'
 import { ComponentSize } from '../ComponentDescription'
 import { LocationsMask } from '../locations'
 import { MaterialComponent, MaterialComponentProps } from '../MaterialComponent'
@@ -114,6 +114,7 @@ export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
                          displayIndex={displayIndex}
                          type={type} itemId={item.id}
                          highlight={highlight}
+                         turnedOver={highlight && !animation ? isTurnedOver(itemTransform) : undefined}
                          playDown={playDown ?? (focus?.highlight && !isFocused && !focusedLocations.length)}
                          backChildren={faceContent(ParentFace.Back)}
                          style={{ transform: transformStyle }}
