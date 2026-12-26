@@ -58,6 +58,9 @@ export const setGameOrientation = (orientation: GameOrientation) => {
 
 export const getScreen = () => screen
 
+/** Whether the game can be played on a vertical screen. It never changes during a game */
+export const isPortraitGame = () => gameOrientation !== 'landscape'
+
 export const listenToScreen = (listener: () => void) => {
   if (gameOrientation === 'landscape') return () => {}
   if (!listeners.size) window.addEventListener('resize', updateScreen)

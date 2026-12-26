@@ -2,10 +2,10 @@ import { ConsoleApiName, datadogLogs, StatusType } from '@datadog/browser-logs'
 import { css, Global, Theme, ThemeProvider } from '@emotion/react'
 import { LocalGameProvider, LocalGameProviderProps, RemoteGameProvider, TRPCProvider } from '@gamepark/react-client'
 import { merge, pickBy } from 'es-toolkit'
-import { PropsWithChildren, useEffect, useMemo } from 'react'
+import { PropsWithChildren, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { BackgroundTheme, defaultTheme } from '../../css'
 import { normalize } from '../../css/normalize'
-import { useScreen } from '../../hooks/useScreen'
+import { IsPortraitContext, ScreenContext } from '../../hooks/useScreen'
 import { DeepPartial } from '../../utilities'
 import { redirectToPlatformGamePage } from '../../utilities/platform.util'
 import { setupTranslation } from '../../utilities/translation.util'
@@ -16,7 +16,7 @@ import { ConnectionStatusReporter } from './ConnectionStatusReporter'
 import { GameContext, gameContext } from './GameContext'
 import { GameErrorBoundary } from './GameErrorBoundary'
 import { getScreenLayout } from './screen/getScreenLayout'
-import { getGameOrientation, Screen, setGameOrientation } from './screen/screen'
+import { getGameOrientation, getScreen, listenToScreen, Screen, setGameOrientation } from './screen/screen'
 import { SoundsMutedSync } from './SoundsMutedSync'
 import { TutorialProgressReporter } from './TutorialProgressReporter'
 
@@ -44,7 +44,8 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   }, [props.tutorial, props.Rules])
 
   setGameOrientation(getGameOrientation(props))
-  const screen = useScreen()
+  const screen = useSyncExternalStore(listenToScreen, getScreen)
+  const isPortrait = screen.orientation === 'portrait'
   const context = useScreenContext(props as GameContext, screen)
 
   if (leavingForPlatform) return null
@@ -60,12 +61,16 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   // Mounted inside the game provider, never above it: both providers are what supply the redux store, and the
   // sounds read the game state through it. Built once here rather than written into each branch, so the two
   // cannot drift apart.
-  const content = <>{children}<DefaultMaterialGameSounds/><SoundsMutedSync/></>
+  const content = <ScreenContext.Provider value={screen}>
+    <IsPortraitContext.Provider value={isPortrait}>
+      {children}<DefaultMaterialGameSounds/><SoundsMutedSync/>
+    </IsPortraitContext.Provider>
+  </ScreenContext.Provider>
   return (
     <GameErrorBoundary>
       <gameContext.Provider value={context}>
         <ThemeProvider theme={merge(defaultTheme, theme) as Theme}>
-          <Global styles={[normalize, globalCss, screen.orientation === 'portrait' && portraitCss]}/>
+          <Global styles={[normalize, globalCss, isPortrait && portraitCss]}/>
           <TRPCProvider>
             {gameId ?
               <RemoteGameProvider gameId={gameId} {...props}>{content}<ConnectionStatusReporter/></RemoteGameProvider> :

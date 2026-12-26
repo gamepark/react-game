@@ -64,6 +64,11 @@ describe('getScreenLayout', () => {
     expect(material).toBe(layouts.material)
   })
 
+  it('gives the same objects at every call, for the memoized items', () => {
+    const portrait = { orientation: 'portrait', ratio: 0.5 } as const
+    expect(getScreenLayout(layouts, portrait).locators).toBe(getScreenLayout({ ...layouts }, portrait).locators)
+  })
+
   it('keeps the same objects in landscape', () => {
     expect(getScreenLayout(layouts, { orientation: 'landscape' }).locators).toBe(layouts.locators)
   })

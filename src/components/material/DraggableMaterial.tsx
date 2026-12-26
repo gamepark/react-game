@@ -12,14 +12,13 @@ import {
   XYCoordinates
 } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
-import React, { forwardRef, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import React, { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { grabbingCursor, grabCursor } from '../../css'
 import { CanUndo, UndoFunction, useDraggedItem } from '../../hooks'
 import { useMaterialContextRef, usePlay } from '../../hooks'
 import { getLocationOriginCss, ItemContext } from '../../locators'
 import { combineEventListeners, findIfUnique } from '../../utilities'
-import { gameContext } from '../GameProvider'
-import { getGameOrientation } from '../GameProvider/screen/screen'
+import { isPortraitGame } from '../GameProvider/screen/screen'
 import { useScale } from './GameTable'
 import { useGameTableContext } from './GameTable/GameTableContext'
 import { ItemDisplay } from './GameTable/ItemDisplay'
@@ -211,7 +210,7 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
 
   // Two fingers zoom the page from anywhere, also from an item that one finger drags. Only for the games that play in portrait
   const { zoom: hasTableZoom } = useGameTableContext()
-  const canPinchPage = getGameOrientation(useContext(gameContext)) !== 'landscape' && !hasTableZoom
+  const canPinchPage = isPortraitGame() && !hasTableZoom
 
   const locationOriginCss = getLocationOriginCss(boundaries, locator?.getLocationOrigin(item.location, itemContext))
 
