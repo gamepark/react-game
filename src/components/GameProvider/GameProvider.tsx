@@ -2,10 +2,9 @@ import { ConsoleApiName, datadogLogs, StatusType } from '@datadog/browser-logs'
 import { css, Global, Theme, ThemeProvider } from '@emotion/react'
 import { LocalGameProvider, LocalGameProviderProps, RemoteGameProvider, TRPCProvider } from '@gamepark/react-client'
 import { merge, pickBy } from 'es-toolkit'
-import { PropsWithChildren, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { PropsWithChildren, useEffect } from 'react'
 import { BackgroundTheme, defaultTheme } from '../../css'
 import { normalize } from '../../css/normalize'
-import { IsPortraitContext, ScreenContext } from '../../hooks/useScreen'
 import { DeepPartial } from '../../utilities'
 import { redirectToPlatformGamePage } from '../../utilities/platform.util'
 import { setupTranslation } from '../../utilities/translation.util'
@@ -13,10 +12,10 @@ import { DefaultMaterialGameSounds } from '../material'
 import { isMaterialTutorial } from '../tutorial'
 import { wrapRulesWithTutorial } from '../tutorial/TutorialRulesWrapper'
 import { ConnectionStatusReporter } from './ConnectionStatusReporter'
-import { GameContext, gameContext } from './GameContext'
+import { GameContext } from './GameContext'
 import { GameErrorBoundary } from './GameErrorBoundary'
-import { getScreenLayout } from './screen/getScreenLayout'
-import { getGameOrientation, getScreen, listenToScreen, Screen, setGameOrientation } from './screen/screen'
+import { getGameOrientation, setGameOrientation } from './screen/screen'
+import { ScreenProvider } from './screen/ScreenProvider'
 import { SoundsMutedSync } from './SoundsMutedSync'
 import { TutorialProgressReporter } from './TutorialProgressReporter'
 
@@ -44,9 +43,6 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   }, [props.tutorial, props.Rules])
 
   setGameOrientation(getGameOrientation(props))
-  const screen = useSyncExternalStore(listenToScreen, getScreen)
-  const isPortrait = screen.orientation === 'portrait'
-  const context = useScreenContext(props as GameContext, screen)
 
   if (leavingForPlatform) return null
 
@@ -61,16 +57,12 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   // Mounted inside the game provider, never above it: both providers are what supply the redux store, and the
   // sounds read the game state through it. Built once here rather than written into each branch, so the two
   // cannot drift apart.
-  const content = <ScreenContext.Provider value={screen}>
-    <IsPortraitContext.Provider value={isPortrait}>
-      {children}<DefaultMaterialGameSounds/><SoundsMutedSync/>
-    </IsPortraitContext.Provider>
-  </ScreenContext.Provider>
+  const content = <>{children}<DefaultMaterialGameSounds/><SoundsMutedSync/></>
   return (
     <GameErrorBoundary>
-      <gameContext.Provider value={context}>
+      <ScreenProvider context={props as GameContext}>
         <ThemeProvider theme={merge(defaultTheme, theme) as Theme}>
-          <Global styles={[normalize, globalCss, isPortrait && portraitCss]}/>
+          <Global styles={[normalize, globalCss]}/>
           <TRPCProvider>
             {gameId ?
               <RemoteGameProvider gameId={gameId} {...props}>{content}<ConnectionStatusReporter/></RemoteGameProvider> :
@@ -78,20 +70,9 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
             }
           </TRPCProvider>
         </ThemeProvider>
-      </gameContext.Provider>
+      </ScreenProvider>
     </GameErrorBoundary>
   )
-}
-
-/** The context for the screen as it is held now: whoever reads the material or the locators gets the ones of the right layout */
-const useScreenContext = (context: GameContext, screen: Screen): GameContext => {
-  const { material, locators, portrait } = context
-  const isPortrait = screen.orientation === 'portrait' && portrait !== undefined
-  const layout = useMemo(
-    () => isPortrait ? { ...getScreenLayout({ material, locators, portrait }, screen), landscape: { material, locators } } : undefined,
-    [isPortrait, material, locators, portrait?.material, portrait?.locators]
-  )
-  return layout ? { ...context, ...layout } : context
 }
 
 // Init Datadog logs
@@ -214,13 +195,6 @@ const globalCss = (theme: Theme) => css`
   *::-webkit-scrollbar-thumb {
     background-color: rgba(0, 0, 0, 0.2);
     border-radius: 3px;
-  }
-`
-
-/** The table is narrow on a vertical screen, so its letters are large there: the buttons and the texts of the interface do not need more */
-const portraitCss = css`
-  :root {
-    --gp-scale: 0.8;
   }
 `
 

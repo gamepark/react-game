@@ -191,4 +191,8 @@ const journalMenu = css`
 /** The whole width, beside the button of the menu */
 const portraitJournal = css`
   width: calc(100dvw - 2.5em);
+
+  button > div {
+    font-size: max(1em, 14px);
+  }
 `
