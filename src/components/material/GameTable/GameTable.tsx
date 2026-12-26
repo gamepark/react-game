@@ -1,18 +1,20 @@
-import { CollisionDetection, DndContext, DragEndEvent, getClientRect, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { CollisionDetection, DndContext, DragEndEvent, getClientRect, useSensor, useSensors } from '@dnd-kit/core'
 import { snapCenterToCursor } from '@dnd-kit/modifiers'
 import { css, Global } from '@emotion/react'
-import { isMoveItemsAtOnce, MaterialMoveBuilder } from '@gamepark/rules-api'
+import { DisplayedItem, isMoveItemsAtOnce, MaterialMoveBuilder } from '@gamepark/rules-api'
 import { CSSProperties, FC, HTMLAttributes, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { ReactZoomPanPinchContentRef, TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 import { fontSizeCss, perspectiveCss } from '../../../css'
 import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../../../hooks'
 import { useIsPortrait } from '../../../hooks/useScreen'
+import { getItemFromContext } from '../../../locators'
 import { calculateBounds, getMouseBoundedPosition } from '../../../utilities/zoom-pan-pinch'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
 import { DraggedItemProvider } from './DraggedItemProvider'
 import { GameMaterialDisplay } from './GameMaterialDisplay'
 import { GameTableContext } from './GameTableContext'
+import { ItemSensor } from './ItemSensor'
 import { measureAtRest } from './measureAtRest'
 import { NoZoomScaleProvider, ZoomScaleProvider } from './ScaleContext'
 import dropItemMove = MaterialMoveBuilder.dropItemMove
@@ -41,7 +43,7 @@ type Margin = NonNullable<GameTableProps['margin']>
 const defaultMargin: Margin = { left: 0, right: 0, top: 7, bottom: 0 }
 const wheel = { step: 0.05 }
 const doubleClick = { disabled: true }
-const pointerSensorOptions = { activationConstraint: { distance: 2 } }
+const dragConstraint = { distance: 2 }
 const measuring = { draggable: { measure: measureAtRest }, droppable: { measure: getClientRect } }
 const enabledPanning = { disabled: false }
 const disabledPanning = { disabled: true }
@@ -82,8 +84,20 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
   const enableZoom = zoom ?? minScale < 0.9
 
   // Drag & drop
-  const sensors = useSensors(useSensor(PointerSensor, pointerSensorOptions))
   const context = useMaterialContext()
+  const contextRef = useRef(context)
+  useEffect(() => {
+    contextRef.current = context
+  }, [context])
+  // Asked when an item is touched, with the state of that moment: nothing renders for it
+  const sensorOptions = useMemo(() => ({
+    activationConstraint: dragConstraint,
+    isHeldToDrag: (displayedItem: DisplayedItem) => {
+      const itemContext = { ...contextRef.current, ...displayedItem }
+      return itemContext.material[displayedItem.type]?.isHeldToDrag(getItemFromContext(itemContext), itemContext) ?? false
+    }
+  }), [])
+  const sensors = useSensors(useSensor(ItemSensor, sensorOptions))
   const play = usePlay()
   const legalMoves = useLegalMoves()
 

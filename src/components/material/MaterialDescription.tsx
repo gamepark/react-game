@@ -158,6 +158,17 @@ export abstract class MaterialDescription<P extends number = number, M extends n
   }
 
   /**
+   * Whether a finger must be held still for a short time on an item before it can drag it. For the items lying where a finger
+   * slides something else, like a scrolling area. A mouse always drags at once.
+   *
+   * @param _item The item
+   * @param _context Context of the item
+   */
+  isHeldToDrag(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): boolean {
+    return false
+  }
+
+  /**
    * This function determines if a move can be played by clicking for 1 second on an item
    *
    * @param move The move to consider
