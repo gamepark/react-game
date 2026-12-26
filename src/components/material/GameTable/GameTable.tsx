@@ -31,12 +31,18 @@ export type GameTableProps = {
   tableFontSize?: number
   verticalCenter?: boolean
   zoom?: boolean
+  /**
+   * How many times larger than the whole table the zoom can go. By default, up to the size the table is drawn at (see tableFontSize).
+   * On a phone, draw the table at the size it is first seen, and zoom from there: a table drawn larger takes the memory of its largest
+   * size all the time, and Safari closes the page when it runs out of it. The pieces get less sharp as they grow.
+   */
+  maxZoom?: number
   /** What changes when the screen is held vertically. Used by the games that play in portrait (see {@link GameContext.portrait}) */
   portrait?: Partial<TableDimensions>
 } & HTMLAttributes<HTMLDivElement>
 
 /** The props of the table a portrait layout can change */
-export type TableDimensions = Pick<GameTableProps, 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'margin' | 'tableFontSize' | 'verticalCenter' | 'zoom'>
+export type TableDimensions = Pick<GameTableProps, 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'margin' | 'tableFontSize' | 'verticalCenter' | 'zoom' | 'maxZoom'>
 
 type Margin = NonNullable<GameTableProps['margin']>
 
@@ -67,6 +73,7 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
     tableFontSize = 5,
     verticalCenter,
     zoom,
+    maxZoom,
     children,
     ...props
   }: Omit<GameTableProps, 'portrait'> = isPortrait ? { ...tableProps, ...portrait } : tableProps
@@ -80,7 +87,7 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
 
   // Scale calculations
   const minScale = (100 - vm) / tableFontSize / tableHeight
-  const maxScale = minScale > 0.9 ? minScale : 1
+  const maxScale = maxZoom !== undefined ? minScale * maxZoom : minScale > 0.9 ? minScale : 1
   const enableZoom = zoom ?? minScale < 0.9
 
   // Drag & drop
