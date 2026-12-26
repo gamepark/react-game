@@ -12,13 +12,16 @@ import {
   XYCoordinates
 } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
-import React, { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { forwardRef, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { grabbingCursor, grabCursor } from '../../css'
 import { CanUndo, UndoFunction, useDraggedItem } from '../../hooks'
 import { useMaterialContextRef, usePlay } from '../../hooks'
 import { getLocationOriginCss, ItemContext } from '../../locators'
 import { combineEventListeners, findIfUnique } from '../../utilities'
+import { gameContext } from '../GameProvider'
+import { getGameOrientation } from '../GameProvider/screen/screen'
 import { useScale } from './GameTable'
+import { useGameTableContext } from './GameTable/GameTableContext'
 import { ItemDisplay } from './GameTable/ItemDisplay'
 import { ItemMenuWrapper } from './ItemMenuWrapper'
 import { MaterialComponentProps } from './MaterialComponent'
@@ -206,6 +209,10 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
     shownScreen.current = screen
   }, [screen])
 
+  // Two fingers zoom the page from anywhere, also from an item that one finger drags. Only for the games that play in portrait
+  const { zoom: hasTableZoom } = useGameTableContext()
+  const canPinchPage = getGameOrientation(useContext(gameContext)) !== 'landscape' && !hasTableZoom
+
   const locationOriginCss = getLocationOriginCss(boundaries, locator?.getLocationOrigin(item.location, itemContext))
 
   return <>
@@ -214,7 +221,7 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
                  css={[
                    locationOriginCss,
                    !applyTransform && !animating && !isTurned && transformTransition,
-                   !disabled && noTouchAction,
+                   !disabled && (canPinchPage ? pinchTouchAction : noTouchAction),
                    !disabled && (transform ? grabbingCursor : grabCursor),
                    animationWrapperCss
                  ]}
@@ -245,6 +252,10 @@ const animationWrapperCss = css`
 
 const noTouchAction = css`
   touch-action: none;
+`
+
+const pinchTouchAction = css`
+  touch-action: pinch-zoom;
 `
 
 const transformTransition = css`
