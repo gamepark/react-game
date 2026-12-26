@@ -3,6 +3,7 @@ import { useGameSelector } from '@gamepark/react-client'
 import { FC, HTMLAttributes, useContext, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { linkButtonCss } from '../../../css'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { useFlatHistory } from '../../../hooks/useFlatHistory'
 import { gameContext } from '../../index'
 import { GameOverHistory } from './GameOverHistory'
@@ -18,6 +19,7 @@ type HistoryProps = {
 export const History: FC<HistoryProps> = (props) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const context = useContext(gameContext)
   const setup = useGameSelector((state) => state.setup) ?? {}
   const { history, isLoaded } = useFlatHistory()
@@ -52,7 +54,7 @@ export const History: FC<HistoryProps> = (props) => {
     <ThemeProvider theme={theme => ({ ...theme, buttons: historyButtonCss })}>
       <SharedIntersectionContext.Provider value={sharedObserver}>
         <div css={scrollCss} ref={scrollRef} {...rest}>
-          <div css={scrollContentCss}>
+          <div css={[scrollContentCss, isPortrait && portraitContentCss]}>
             <StartGameHistory/>
             {setupLogs.map((log, index) =>
               <SetupLogItem key={`setup_${index}`} log={log} game={setup} index={index} css={itemCss}
@@ -105,6 +107,10 @@ const scrollContentCss = css`
   position: relative;
   padding-bottom: 0.5em;
   font-size: 0.5em;
+`
+
+const portraitContentCss = css`
+  font-size: max(0.5em, 14px);
 `
 
 export const historyButtonCss = [linkButtonCss, css`

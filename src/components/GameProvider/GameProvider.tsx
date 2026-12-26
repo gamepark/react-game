@@ -16,7 +16,7 @@ import { ConnectionStatusReporter } from './ConnectionStatusReporter'
 import { GameContext, gameContext } from './GameContext'
 import { GameErrorBoundary } from './GameErrorBoundary'
 import { getScreenLayout } from './screen/getScreenLayout'
-import { getGameOrientation, setGameOrientation } from './screen/screen'
+import { getGameOrientation, Screen, setGameOrientation } from './screen/screen'
 import { SoundsMutedSync } from './SoundsMutedSync'
 import { TutorialProgressReporter } from './TutorialProgressReporter'
 
@@ -44,7 +44,8 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   }, [props.tutorial, props.Rules])
 
   setGameOrientation(getGameOrientation(props))
-  const context = useScreenContext(props as GameContext)
+  const screen = useScreen()
+  const context = useScreenContext(props as GameContext, screen)
 
   if (leavingForPlatform) return null
 
@@ -64,7 +65,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
     <GameErrorBoundary>
       <gameContext.Provider value={context}>
         <ThemeProvider theme={merge(defaultTheme, theme) as Theme}>
-          <Global styles={[normalize, globalCss]}/>
+          <Global styles={[normalize, globalCss, screen.orientation === 'portrait' && portraitCss]}/>
           <TRPCProvider>
             {gameId ?
               <RemoteGameProvider gameId={gameId} {...props}>{content}<ConnectionStatusReporter/></RemoteGameProvider> :
@@ -78,8 +79,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
 }
 
 /** The context for the screen as it is held now: whoever reads the material or the locators gets the ones of the right layout */
-const useScreenContext = (context: GameContext): GameContext => {
-  const screen = useScreen()
+const useScreenContext = (context: GameContext, screen: Screen): GameContext => {
   const { material, locators, portrait } = context
   const isPortrait = screen.orientation === 'portrait' && portrait !== undefined
   const layout = useMemo(
@@ -209,6 +209,13 @@ const globalCss = (theme: Theme) => css`
   *::-webkit-scrollbar-thumb {
     background-color: rgba(0, 0, 0, 0.2);
     border-radius: 3px;
+  }
+`
+
+/** The table is narrow on a vertical screen, so its letters are large there: the buttons and the texts of the interface do not need more */
+const portraitCss = css`
+  :root {
+    --gp-scale: 0.8;
   }
 `
 

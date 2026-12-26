@@ -1,6 +1,7 @@
 import { css } from '@emotion/react'
 import { MutableRefObject, ReactElement, ReactNode, useEffect, useRef } from 'react'
 import InfiniteScroll from 'react-infinite-scroll-component'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { ChatMessage } from './ChatMessage'
 
 type CommonChatProps = {
@@ -16,6 +17,7 @@ type CommonChatProps = {
 
 export function CommonChat(props: CommonChatProps) {
   const { loading, hasMoreMessages, messages, shouldScroll, Input, fetchMore, ...rest } = props
+  const isPortrait = useIsPortrait()
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!scrollRef.current) return
@@ -31,7 +33,7 @@ export function CommonChat(props: CommonChatProps) {
       <div ref={scrollRef} id="chat" css={scrollCss} {...rest}>
         <InfiniteScroll dataLength={messages.length}
                         next={fetchMore}
-                        css={scrollContentCss}
+                        css={[scrollContentCss, isPortrait && portraitContentCss]}
                         inverse
                         hasMore={!loading && !!hasMoreMessages && messages.length > 0}
                         loader={<p>...</p>}
@@ -79,4 +81,9 @@ const scrollContentCss = css`
   font-size: 0.7em;
   display: flex;
   flex-direction: column-reverse;
+`
+
+/** The messages are written at 0.7em: never under 14px on a phone */
+const portraitContentCss = css`
+  font-size: max(0.7em, 20px);
 `

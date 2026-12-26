@@ -7,6 +7,7 @@ import fscreen from 'fscreen'
 import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRules } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { useWatchGameInProgress } from '../../Scoring'
 import { ResultDialog } from '../../dialogs'
 import { GamePointIcon } from '../../GamePoints'
@@ -41,6 +42,7 @@ export const Menu = (props: MenuProps) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
   const [isOpen, setOpen] = useState(false)
+  const isPortrait = useIsPortrait()
   const context = useContext(gameContext)
   const game = context?.game ?? ''
   const resultDialogDelay = props.resultDialogDelay ?? (context?.scoring?.revealResult ? 0 : 10000)
@@ -75,12 +77,12 @@ export const Menu = (props: MenuProps) => {
   }, [resultDialogOpen])
   return (
     <>
-      <div css={[backdrop, isOpen && displayBackdrop]} onClick={() => setOpen(false)}/>
+      <div css={[backdrop, isPortrait && portraitBackdrop, isOpen && displayBackdrop]} onClick={() => setOpen(false)}/>
       {couldEject && <EjectPlayerPopButton onClick={() => setEjectPlayerDialogOpen(true)}/>}
       {couldUndo && <UndoPopButton/>}
       {gameOver && <ResultPopButton onClick={() => setResultDialogOpen(true)}/>}
       {fscreen.fullscreenEnabled && <FullscreenPopButton/>}
-      <div css={[menuFontSize, menuBaseCss, paletteMenuBaseCss, menuCss, theme.menu?.panel, !isOpen && hide]}>
+      <div css={[menuFontSize, menuBaseCss, paletteMenuBaseCss, menuCss, isPortrait && portraitMenuCss, theme.menu?.panel, !isOpen && hide]}>
         <h2 css={titleCss}>{t('Menu')}</h2>
         {fscreen.fullscreenEnabled && <FullscreenButton/>}
         <SoundButton/>
@@ -152,6 +154,19 @@ export const backdrop = css`
 export const displayBackdrop = css`
   opacity: 1;
   pointer-events: auto;
+`
+
+/** The whole height of a vertical screen */
+export const portraitBackdrop = css`
+  height: 100dvh;
+`
+
+const portraitMenuCss = css`
+  overflow-y: auto;
+
+  > * {
+    flex-shrink: 0;
+  }
 `
 
 const menuCss = css`
