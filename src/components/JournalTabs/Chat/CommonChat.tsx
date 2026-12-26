@@ -53,6 +53,7 @@ const scrollCss = css`
   height: 100%;
   overflow-x: hidden;
   overflow-y: scroll;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column-reverse;
   scrollbar-color: rgba(74, 74, 74, 0.3) transparent;
