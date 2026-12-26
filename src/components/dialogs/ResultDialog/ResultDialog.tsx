@@ -7,6 +7,7 @@ import { isCompetitive } from '@gamepark/rules-api'
 import { CSSProperties, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePlayerIds, usePlayerName, useRankedPlayers, useRules } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { Avatar } from '../../Avatar'
 import { GamePoints } from '../../GamePoints'
 import { gameContext } from '../../GameProvider'
@@ -33,6 +34,7 @@ const gameId = query.get('game')
 export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const rankedPlayers = useRankedPlayers()
   const context = useContext(gameContext)
   const rules = useRules()!
@@ -49,8 +51,8 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
     // so the result popup shares the same chrome — and the same font-size context — as
     // the rules / extension dialogs. No more font-size: calc(3.2em * var(--gp-scale))
     // override here; the inherited theme.dialog.container handles sizing.
-    <RulesDialog close={close} css={[style, theme.result?.container]} {...props}>
-      <div css={[helpDialogContentCss, scrollableContent, theme.dialog.content, theme.result?.content]}>
+    <RulesDialog close={close} css={[style, isPortrait && portraitStyle, theme.result?.container]} {...props}>
+      <div css={[helpDialogContentCss, scrollableContent, isPortrait && portraitContent, theme.dialog.content, theme.result?.content]}>
         <h2 css={theme.result?.header}><ResultText dialog/></h2>
         <div css={[buttonLine, theme.result?.buttons]}>
           {gameMode === GameMode.TOURNAMENT && tournament ?
@@ -71,7 +73,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
             </NavButton>
           }
         </div>
-        <div css={[gridCss, row > 1 ? multiRows(rankedPlayers.length, row) : singleRow(rankedPlayers.length), theme.result?.table]}>
+        <div css={[gridCss, row > 1 ? multiRows(rankedPlayers.length, row) : singleRow(rankedPlayers.length), isPortrait && portraitGrid, theme.result?.table]}>
           {row > 1 && <div css={stickyHeader}/>}
           {gameMode === GameMode.TOURNAMENT && <div css={[borderTopCss, left]}>{t('Tournament')}</div>}
           {(gameMode === GameMode.TOURNAMENT || gameMode === GameMode.COMPETITIVE) && <div css={[borderTopCss, left]}>{t('Ranking')}</div>}
@@ -210,6 +212,29 @@ const style = css`
      room. Mirroring it here keeps the ResultDialog visually aligned
      with the rest of the dialog family. */
   padding: 3em;
+`
+
+const portraitStyle = css`
+  width: 94vw;
+  width: 94dvw;
+  max-height: 94vh;
+  max-height: 94dvh;
+  padding: 4em 0.8em 1.6em;
+`
+
+const portraitContent = css`
+  margin: 0;
+  font-size: 2.1em;
+`
+
+/** With many players, the table slides sideways and the rest of the result stays in place */
+const portraitGrid = css`
+  overflow-x: auto;
+  padding: 0.5em 0;
+
+  > div {
+    padding: 0.4em;
+  }
 `
 
 const scrollableContent = css`
