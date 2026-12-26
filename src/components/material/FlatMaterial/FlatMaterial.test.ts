@@ -34,3 +34,26 @@ describe('FlatMaterialDescription.isFlippedOnTable', () => {
     expect(card.isFlippedInDialog(item({ type: Location.Deck }, 1), context)).toBe(false)
   })
 })
+
+describe('FlatMaterialDescription highlight', () => {
+  const highlightedImages = (flipped?: boolean) => {
+    const images: (string | undefined)[] = []
+    class HighlightedCard extends TestCard {
+      getHighlightCss(_itemId: number, image?: string) {
+        images.push(image)
+        return undefined
+      }
+    }
+    new HighlightedCard().content({ itemId: 1, highlight: true, flipped })
+    return images
+  }
+
+  it('highlights only the face that is up', () => {
+    expect(highlightedImages(false)).toEqual(['front.jpg'])
+    expect(highlightedImages(true)).toEqual(['back.jpg'])
+  })
+
+  it('highlights both faces when the one that is up is not known', () => {
+    expect(highlightedImages()).toEqual(['front.jpg', 'back.jpg'])
+  })
+})
