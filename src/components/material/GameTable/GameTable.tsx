@@ -17,6 +17,7 @@ import { GameTableContext } from './GameTableContext'
 import { ItemSensor } from './ItemSensor'
 import { measureAtRest } from './measureAtRest'
 import { NoZoomScaleProvider, ZoomScaleProvider } from './ScaleContext'
+import { useViewTransition } from '../../view'
 import dropItemMove = MaterialMoveBuilder.dropItemMove
 
 export type GameTableProps = {
@@ -170,6 +171,8 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
     return () => document.removeEventListener('wheel', handler)
   }, [enableZoom])
 
+  const viewTransition = useViewTransition()
+
   // Memoized values
   const wrapperStyle = useMemo(() => getWrapperStyle(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
   const modifiers = useMemo(() => snapToCenter ? [snapCenterToCursor] : undefined, [snapToCenter])
@@ -185,7 +188,7 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
       tableCss(tableWidth, tableHeight),
       enableZoom ? fontSizeCss(tableFontSize) : noZoomTableCss(tableWidth, tableHeight, vm, hm),
       perspective && perspectiveCss(perspective)
-    ]} {...props}>
+    ]} {...props} style={{ ...props.style, ...viewTransition }}>
       <GameMaterialDisplay boundaries={boundaries}>
         {children}
       </GameMaterialDisplay>

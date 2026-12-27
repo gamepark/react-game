@@ -5,6 +5,7 @@ import { ItemLocatorRecord } from '../../locators'
 import { LogDescription } from '../Log'
 import { MaterialDescriptionRecord } from '../material'
 import { ScoringDescription } from '../Scoring'
+import { GameViews } from '../view'
 
 export type GameContext<Game = any, Move = any, PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number, RuleId extends number = number, View extends number = number> = {
   game: string
@@ -16,6 +17,8 @@ export type GameContext<Game = any, Move = any, PlayerId extends number = number
   optionsSpec?: any
   animations?: Animations<Game, Move, PlayerId>
   tutorial?: TutorialDescription<Game, Move, PlayerId>
+  /** For a table that does not always show everything: what it shows at each moment of the game, and how it goes from one view to the next */
+  views?: GameViews<View>
   scoring?: ScoringDescription<PlayerId>
   logs?: LogDescription<Move, PlayerId>,
   hasSounds?: boolean
