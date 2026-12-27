@@ -5,7 +5,7 @@ import { ImagesLoader, ImagesLoaderProps } from '../../ImagesLoader'
 type MaterialImageLoaderProps = Omit<ImagesLoaderProps, 'images'>;
 
 /** Memoized: with stable callbacks, the progress it reports does not render all the images again */
-const MaterialImageLoader: FC<MaterialImageLoaderProps> = memo((props) => {
+const MaterialImageLoader: FC<MaterialImageLoaderProps> = memo(function MaterialImageLoader(props) {
   const context = useContext(gameContext)
   const images = useMemo(() => {
     const images: string[] = []
@@ -20,8 +20,6 @@ const MaterialImageLoader: FC<MaterialImageLoaderProps> = memo((props) => {
 
   return <ImagesLoader images={images} {...props} />
 })
-
-MaterialImageLoader.displayName = 'MaterialImageLoader'
 
 export {
   MaterialImageLoader
