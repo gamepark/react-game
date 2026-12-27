@@ -33,17 +33,19 @@ export const LazyLogItem: FC<LazyLogItemProps> = memo(({ history, itemCss, custo
 
   useEffect(() => {
     if (isVisible && ref.current) {
-      measuredHeight.current = ref.current.getBoundingClientRect().height
+      // Not getBoundingClientRect: the journal is scaled while it opens
+      const height = parseFloat(getComputedStyle(ref.current).height)
+      if (!Number.isNaN(height)) measuredHeight.current = height
     }
   }, [isVisible])
 
-  if (!isVisible) {
-    return <div ref={ref} style={{ height: measuredHeight.current != null ? `${measuredHeight.current}px` : '2.8em' }}/>
-  }
-
+  // Always the same element: it is the one the observer watches
   return (
-    <div ref={ref}>
-      <LogItem history={history} css={itemCss} customEntryCss={customEntryCss}/>
+    <div ref={ref} style={isVisible ? measuredStyle : { height: measuredHeight.current != null ? `${measuredHeight.current}px` : '2.8em' }}>
+      {isVisible && <LogItem history={history} css={itemCss} customEntryCss={customEntryCss}/>}
     </div>
   )
 })
+
+/** The margins of the entry are inside: the empty block that replaces it has the very same height */
+const measuredStyle = { display: 'flow-root' }

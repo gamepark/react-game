@@ -19,8 +19,23 @@ export type GameContext<Game = any, Move = any, PlayerId extends number = number
   scoring?: ScoringDescription<PlayerId>
   logs?: LogDescription<Move, PlayerId>,
   hasSounds?: boolean
-  // What the game is laid out for: a phone turns to it in full screen. Landscape when not set; 'any' plays either way
+  // What the game is laid out for: a phone turns to it in full screen. 'any' plays either way.
+  // When not set: 'any' for a game with a portrait layout, landscape for the others
   orientation?: GameOrientation
+  /**
+   * What changes when the screen is held vertically: the locators, and the material when it must have another size or look.
+   * Only the types given here are replaced. Read them from the {@link MaterialContext}, never from an imported instance.
+   */
+  portrait?: PortraitLayout<PlayerId, MaterialType, LocationType, RuleId, View>
+  /** @internal The layout that {@link portrait} replaces now, whose images and sounds are loaded too */
+  landscape?: PortraitLayout<PlayerId, MaterialType, LocationType, RuleId, View>
+}
+
+export type PortraitLayout<PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number, RuleId extends number = number, View extends number = number> = {
+  locators?: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
+  material?: Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
+  /** The translated images of {@link material}. Without them, what it redefines is the same in every language */
+  materialI18n?: Record<string, Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>>
 }
 
 export type GameOrientation = 'landscape' | 'portrait' | 'any'
