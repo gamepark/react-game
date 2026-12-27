@@ -104,7 +104,7 @@ const ExtensionPicture = ({ image, index, count }: { image: string, index: numbe
   )
 }
 
-const LoadingProgress = ({ loaded, total, failed, retry, game }: ImagesProgress & { game: string }) => {
+const LoadingProgress = ({ loaded, total, ratio, failed, retry, game }: ImagesProgress & { game: string }) => {
   // The texts of the platform, or those of the game when it brings its own
   const { t } = useTranslation(['common', game], { nsMode: 'fallback', useSuspense: false })
   // The other images may still arrive: the button only comes once nothing more is expected
@@ -116,7 +116,7 @@ const LoadingProgress = ({ loaded, total, failed, retry, game }: ImagesProgress 
       </div>
     )
   }
-  const percentage = total ? Math.round((100 * loaded) / total) : 0
+  const percentage = Math.round(100 * ratio)
   return (
     <div css={progressStyle} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
       <div style={{ width: `${percentage}%` }}/>
