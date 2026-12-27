@@ -1,6 +1,7 @@
 import { css, Interpolation, keyframes, ThemeProvider, useTheme } from '@emotion/react'
 import { createContext, HTMLAttributes, MouseEventHandler, useCallback, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useIsPortrait } from '../../hooks/useScreen'
 
 const DialogBackdropContext = createContext<HTMLDivElement | null>(null)
 
@@ -16,6 +17,7 @@ export type DialogProps = {
 
 export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitionDelay = 0.3, rootId = 'root', ...props }: DialogProps) => {
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const [wrapperElement, setWrapperElement] = useState<HTMLDivElement | null>(null)
   const wrapperRef = useCallback((node: HTMLDivElement | null) => setWrapperElement(node), [])
   const [display, setDisplay] = useState(open)
@@ -54,7 +56,7 @@ export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitio
   // game does not provide any theme.buttons.
   const resolvedDialogButtonsCss = [dialogButtonBaseCss, theme.buttons, theme.dialog.buttons]
   const dialogContent = (
-    <div onClick={event => event.stopPropagation()} css={[dialogCss, open ? (theme.dialog.openAnimation ?? dialogShow(transitionDelay)) : (theme.dialog.closeAnimation ?? dialogHide(transitionDelay)), theme.dialog.container]} {...props}>
+    <div onClick={event => event.stopPropagation()} css={[dialogCss, isPortrait && portraitDialogCss, open ? (theme.dialog.openAnimation ?? dialogShow(transitionDelay)) : (theme.dialog.closeAnimation ?? dialogHide(transitionDelay)), theme.dialog.container]} {...props}>
       {children}
     </div>
   )
@@ -95,6 +97,13 @@ const dialogButtonBaseCss = css`
     cursor: auto;
     opacity: 0.5;
   }
+`
+
+/** The size of the texts comes from the height of a vertical screen: on a very high one, they must still fit in its width */
+const portraitDialogCss = css`
+  max-width: 94vw;
+  max-width: 94dvw;
+  font-size: min(1em, 1.8vw);
 `
 
 const fadeIn = keyframes`

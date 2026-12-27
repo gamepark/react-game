@@ -12,6 +12,7 @@ import { Children, isValidElement, ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { transformCss } from '../../css'
 import { useLegalMove, useLegalMoves, useMaterialContext, useUndo } from '../../hooks'
+import { useIsPortrait } from '../../hooks/useScreen'
 import { useTutorialStep } from '../../hooks/useTutorialStep'
 import { PlayMoveButton, ThemeButton } from '../buttons'
 import { Dialog } from '../dialogs'
@@ -56,6 +57,8 @@ export const MaterialTutorialDisplay = () => {
   }, [tutorialStep, game?.tutorial?.popupClosed])
 
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
+  const position = isPortrait ? popup && { y: popup.position?.y, ...popup.portrait?.position } : popup?.position
 
   const textKeys: string[] = []
   const trackedT = ((key: string | string[], ...args: unknown[]) => {
@@ -69,13 +72,13 @@ export const MaterialTutorialDisplay = () => {
     <Dialog open={popup !== undefined && !game?.tutorial?.popupClosed}
             css={[
               tutorialDialogCss,
-              popup?.position && transformCss(`translate(${popup.position.x ?? 0}em, ${popup.position.y ?? 0}em)`),
-              sizeCss(popup?.size),
+              position && transformCss(`translate(${position.x ?? 0}em, ${position.y ?? 0}em)`),
+              isPortrait ? portraitSizeCss(popup?.portrait?.size) : sizeCss(popup?.size),
               theme.tutorial?.container
             ]}
             backdropCss={backdropCss}>
       {popup &&
-        <div css={[rules, theme.tutorial?.content]}>
+        <div css={[rules, isPortrait && portraitRules, theme.tutorial?.content]}>
           {process.env.NODE_ENV !== 'production' && <span css={debugKeyCss}>{textKeys.length ? textKeys.join(', ') : `#${game!.tutorial!.step}`}</span>}
           {passMove && <PlayMoveButton move={passMove} css={passButton}>{tCommon('Pass')}&nbsp;<FontAwesomeIcon icon={faForwardFast}/></PlayMoveButton>}
           <p>{text}</p>
@@ -105,6 +108,11 @@ const rules = css`
   > p {
     white-space: break-spaces;
   }
+`
+
+const portraitRules = css`
+  margin: 0 0.4em;
+  font-size: 2.15em;
 `
 
 const backdropCss = css`
@@ -152,5 +160,11 @@ const tutorialDialogCss = css`
 
 const sizeCss = (size?: { height?: number, width?: number }) => css`
   width: ${size?.width ?? 80}em;
+  ${size?.height !== undefined ? `height: ${size.height}em;` : ''}
+`
+
+const portraitSizeCss = (size?: { height?: number, width?: number }) => css`
+  width: ${size?.width !== undefined ? `${size.width}em` : '95vw'};
+  max-width: 95vw;
   ${size?.height !== undefined ? `height: ${size.height}em;` : ''}
 `

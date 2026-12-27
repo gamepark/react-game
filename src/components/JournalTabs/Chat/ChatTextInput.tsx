@@ -2,9 +2,10 @@ import { css, useTheme } from '@emotion/react'
 import { faPaperPlane } from '@fortawesome/free-regular-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Message, useSendMessage } from '@gamepark/react-client'
-import { FC, FormEvent, useEffect, useRef, useState } from 'react'
+import { FC, FormEvent, MouseEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buttonResetCss } from '../../../css'
+import { useIsPortrait } from '../../../hooks/useScreen'
 
 type LocalChatTextInputProps = {
   onMessageSent: (message: Message) => void
@@ -51,9 +52,11 @@ export const ChatInput: FC<ChatInputProps> = (props) => {
   const { t } = useTranslation('common')
   const inputRef = useRef<HTMLInputElement>(null)
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
 
   useEffect(() => {
-    if (open && inputRef.current) {
+    // On a vertical screen, the keyboard would cover the messages: it waits for the player to touch the field
+    if (open && !isPortrait && inputRef.current) {
       inputRef.current.focus()
     }
   }, [open])
@@ -65,12 +68,15 @@ export const ChatInput: FC<ChatInputProps> = (props) => {
   }
   return (
     <form css={[messageBar, messageBarPalette, theme.journal?.chatBar, !open && hidden]} onSubmit={doSubmit}>
-      <input ref={inputRef} type="text" placeholder={t('Type a message')!} css={textInputCss} value={text} onChange={event => setText(event.target.value)}/>
-      <button disabled={!text} aria-label={t('Send')!} title={t('Send')!} css={[buttonResetCss, sendButtonStyle, !text && disableSubmit]}><FontAwesomeIcon
+      <input ref={inputRef} type="text" placeholder={t('Type a message')!} css={[textInputCss, isPortrait && portraitInputCss]} value={text} onChange={event => setText(event.target.value)}/>
+      <button disabled={!text} onMouseDown={keepFocus} aria-label={t('Send')!} title={t('Send')!} css={[buttonResetCss, sendButtonStyle, !text && disableSubmit]}><FontAwesomeIcon
         css={!text && transparent} icon={faPaperPlane}/></button>
     </form>
   )
 }
+
+/** The field keeps the focus: losing it closes the keyboard, and the button would move away from the finger before the click */
+const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 const disableSubmit = css`
   cursor: not-allowed;
@@ -105,6 +111,12 @@ const textInputCss = css`
   &:focus-visible {
     outline: none;
   }
+`
+
+/** Safari zooms the page on a field whose text is smaller than 16px */
+const portraitInputCss = css`
+  min-width: 0;
+  font-size: max(100%, 16px);
 `
 
 const sendButtonStyle = css`

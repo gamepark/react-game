@@ -1,17 +1,20 @@
-import { CollisionDetection, DndContext, DragEndEvent, getClientRect, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { CollisionDetection, DndContext, DragEndEvent, getClientRect, useSensor, useSensors } from '@dnd-kit/core'
 import { snapCenterToCursor } from '@dnd-kit/modifiers'
 import { css, Global } from '@emotion/react'
-import { isMoveItemsAtOnce, MaterialMoveBuilder } from '@gamepark/rules-api'
+import { DisplayedItem, isMoveItemsAtOnce, MaterialMoveBuilder } from '@gamepark/rules-api'
 import { CSSProperties, FC, HTMLAttributes, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { ReactZoomPanPinchContentRef, TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 import { fontSizeCss, perspectiveCss } from '../../../css'
 import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../../../hooks'
+import { useScreen } from '../../../hooks/useScreen'
+import { getItemFromContext } from '../../../locators'
 import { calculateBounds, getMouseBoundedPosition } from '../../../utilities/zoom-pan-pinch'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
 import { DraggedItemProvider } from './DraggedItemProvider'
 import { GameMaterialDisplay } from './GameMaterialDisplay'
 import { GameTableContext } from './GameTableContext'
+import { ItemSensor } from './ItemSensor'
 import { measureAtRest } from './measureAtRest'
 import { NoZoomScaleProvider, ZoomScaleProvider } from './ScaleContext'
 import dropItemMove = MaterialMoveBuilder.dropItemMove
@@ -28,14 +31,25 @@ export type GameTableProps = {
   tableFontSize?: number
   verticalCenter?: boolean
   zoom?: boolean
+  /**
+   * How many times larger than the whole table the zoom can go. By default, up to the size the table is drawn at (see tableFontSize).
+   * On a phone, draw the table at the size it is first seen, and zoom from there: a table drawn larger takes the memory of its largest
+   * size all the time, and Safari closes the page when it runs out of it. The pieces get less sharp as they grow.
+   */
+  maxZoom?: number
+  /** What changes when the screen is held vertically. Used by the games that play in portrait (see {@link GameContext.portrait}) */
+  portrait?: Partial<TableDimensions>
 } & HTMLAttributes<HTMLDivElement>
+
+/** The props of the table a portrait layout can change */
+export type TableDimensions = Pick<GameTableProps, 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'margin' | 'tableFontSize' | 'verticalCenter' | 'zoom' | 'maxZoom'>
 
 type Margin = NonNullable<GameTableProps['margin']>
 
 const defaultMargin: Margin = { left: 0, right: 0, top: 7, bottom: 0 }
 const wheel = { step: 0.05 }
 const doubleClick = { disabled: true }
-const pointerSensorOptions = { activationConstraint: { distance: 2 } }
+const dragConstraint = { distance: 2 }
 const measuring = { draggable: { measure: measureAtRest }, droppable: { measure: getClientRect } }
 const enabledPanning = { disabled: false }
 const disabledPanning = { disabled: true }
@@ -45,8 +59,9 @@ const disabledPanning = { disabled: true }
  */
 const DraggingState = ({ children }: { children: (dragging: boolean) => ReactNode }) => children(useDraggedItem() !== undefined)
 
-export const GameTable: FC<GameTableProps> = (
-  {
+export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
+  const isPortrait = useScreen().orientation === 'portrait'
+  const {
     collisionAlgorithm,
     snapToCenter = true,
     perspective,
@@ -58,10 +73,10 @@ export const GameTable: FC<GameTableProps> = (
     tableFontSize = 5,
     verticalCenter,
     zoom,
+    maxZoom,
     children,
     ...props
-  }
-) => {
+  }: Omit<GameTableProps, 'portrait'> = isPortrait ? { ...tableProps, ...portrait } : tableProps
   // Dimensions calculations
   const tableWidth = xMax - xMin
   const tableHeight = yMax - yMin
@@ -72,12 +87,24 @@ export const GameTable: FC<GameTableProps> = (
 
   // Scale calculations
   const minScale = (100 - vm) / tableFontSize / tableHeight
-  const maxScale = minScale > 0.9 ? minScale : 1
+  const maxScale = maxZoom !== undefined ? minScale * maxZoom : minScale > 0.9 ? minScale : 1
   const enableZoom = zoom ?? minScale < 0.9
 
   // Drag & drop
-  const sensors = useSensors(useSensor(PointerSensor, pointerSensorOptions))
   const context = useMaterialContext()
+  const contextRef = useRef(context)
+  useEffect(() => {
+    contextRef.current = context
+  }, [context])
+  // Asked when an item is touched, with the state of that moment: nothing renders for it
+  const sensorOptions = useMemo(() => ({
+    activationConstraint: dragConstraint,
+    isHeldToDrag: (displayedItem: DisplayedItem) => {
+      const itemContext = { ...contextRef.current, ...displayedItem }
+      return itemContext.material[displayedItem.type]?.isHeldToDrag(getItemFromContext(itemContext), itemContext) ?? false
+    }
+  }), [])
+  const sensors = useSensors(useSensor(ItemSensor, sensorOptions))
   const play = usePlay()
   const legalMoves = useLegalMoves()
 
@@ -112,6 +139,19 @@ export const GameTable: FC<GameTableProps> = (
     window.addEventListener('resize', handler)
     return () => window.removeEventListener('resize', handler)
   }, [enableZoom])
+
+  // Another table when the player turns their phone: it is seen whole again
+  // A vertical table can also change height with the screen: when it was seen whole, it stays so
+  const shown = useRef({ isPortrait, minScale })
+  useEffect(() => {
+    const previous = shown.current
+    shown.current = { isPortrait, minScale }
+    if (!zoomRef.current) return
+    const isTurned = previous.isPortrait !== isPortrait
+    const isResized = isPortrait && previous.minScale !== minScale
+    const wasSeenWhole = zoomRef.current.instance.state.scale <= Math.max(previous.minScale, minScale) * 1.001
+    if (isTurned || (isResized && wasSeenWhole)) zoomRef.current.centerView(minScale, 0)
+  }, [isPortrait, minScale])
 
   // When in-app zoom is enabled, disable native zoom; otherwise allow pinch-to-zoom
   useEffect(() => {
