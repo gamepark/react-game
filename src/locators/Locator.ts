@@ -13,7 +13,7 @@ import {
 } from '@gamepark/rules-api'
 import { isEqual, sumBy, uniqWith } from 'es-toolkit'
 import { ComponentType } from 'react'
-import { DropAreaDescription, LocationDescription, LocationHelpProps, MaterialDescriptionRecord, ParentDropAreaDescription } from '../components'
+import { DropAreaDescription, LocationDescription, LocationHelpProps, MaterialDescriptionRecord, ParentDropAreaDescription, Screen } from '../components'
 import { defaultOrigin, LocationOrigin, OriginType } from './LocationOrigin'
 
 export type SortFunction = ((item: MaterialItem) => number)
@@ -601,6 +601,7 @@ export type ItemLocatorRecord<P extends number = number, M extends number = numb
 
 /**
  * Data structure for the context of a game displayed.
+ * @property screen The screen the game is laid out for: vertical or horizontal.
  * @property rules The rules of the game with current game state.
  * @property material The record of the material descriptions to display the items.
  * @property locators The record of the locators to place the items.
@@ -611,6 +612,7 @@ export type MaterialContext<P extends number = number, M extends number = number
   material: Partial<MaterialDescriptionRecord<P, M, L, R, V>>
   locators: Partial<ItemLocatorRecord<P, M, L, R, V>>
   player?: P
+  screen: Screen
 }
 
 /**

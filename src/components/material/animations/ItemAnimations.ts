@@ -3,6 +3,8 @@ import { Animation, Animations } from '@gamepark/react-client'
 import { DisplayedItem, GridBoundaries, ItemMove, Location, MaterialGame, MaterialItem, MaterialMove, MaterialRules, MaterialRulesCreator } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
 import { getItemFromContext, getItemLocator, ItemContext, MaterialContext } from '../../../locators'
+import { getScreen } from '../../GameProvider/screen/screen'
+import { getScreenLayout } from '../../GameProvider/screen/getScreenLayout'
 import { MaterialGameAnimationContext } from './MaterialGameAnimations'
 import { toClosestRotations, toSingleRotation } from './rotations.utils'
 import {
@@ -41,8 +43,10 @@ export class ItemAnimations<P extends number = number, M extends number = number
     return
   }
 
-  getMaterialContext({ Rules, game, material, locators, playerId }: MaterialGameAnimationContext<P, M, L, R, V>): MaterialContext<P, M, L, R, V> {
-    return { rules: new Rules(game, { player: playerId }) as MaterialRules<P, M, L, R, V>, material: material!, locators: locators!, player: playerId }
+  getMaterialContext(context: MaterialGameAnimationContext<P, M, L, R, V>): MaterialContext<P, M, L, R, V> {
+    const { Rules, game, playerId } = context
+    const { material, locators } = getScreenLayout(context)
+    return { rules: new Rules(game, { player: playerId }) as MaterialRules<P, M, L, R, V>, material: material!, locators: locators!, player: playerId, screen: getScreen() }
   }
 
   getItemContext(context: MaterialGameAnimationContext<P, M, L, R, V>, item: Omit<DisplayedItem<M>, 'displayIndex'>): Omit<ItemContext<P, M, L, R, V>, 'displayIndex'> {

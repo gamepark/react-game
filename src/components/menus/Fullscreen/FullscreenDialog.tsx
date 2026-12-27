@@ -2,9 +2,11 @@ import { css, useTheme } from '@emotion/react'
 import { faExpand } from '@fortawesome/free-solid-svg-icons/faExpand'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import fscreen from 'fscreen'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogProps } from '../../dialogs'
+import { gameContext } from '../../GameProvider'
+import { getGameOrientation } from '../../GameProvider/screen/screen'
 import { useFullscreen } from '../../../hooks'
 import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menuCss'
 
@@ -13,7 +15,10 @@ export const FullscreenDialog = (props: Omit<DialogProps, 'open'>) => {
   const theme = useTheme()
   const { fullscreen, toggleFullscreen } = useFullscreen()
   const [open, setOpen] = useState(true)
+  const isLandscapeGame = getGameOrientation(useContext(gameContext)) === 'landscape'
   const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons]
+  // Only a landscape game needs the player to turn their phone
+  if (!isLandscapeGame) return null
   return (
     <Dialog open={open} css={[dialogCss, menuDialogCss, theme.dialog.message]} backdropCss={backdropCss} {...props}>
       <h2 css={theme.dialog.title}>{t('Flip your screen')}</h2>

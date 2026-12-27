@@ -3,10 +3,12 @@ import { useGameSelector } from '@gamepark/react-client'
 import { FC, HTMLAttributes, useContext, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { linkButtonCss } from '../../../css'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { useFlatHistory } from '../../../hooks/useFlatHistory'
 import { gameContext } from '../../index'
 import { GameOverHistory } from './GameOverHistory'
 import { LazyLogItem } from './LazyLogItem'
+import { ScrollToBottomButton } from '../ScrollToBottomButton'
 import { SetupLogItem } from './SetupLogItem'
 import { SharedIntersectionContext, useSharedObserver } from './SharedIntersectionContext'
 import { StartGameHistory } from './StartGameHistory'
@@ -18,6 +20,7 @@ type HistoryProps = {
 export const History: FC<HistoryProps> = (props) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const context = useContext(gameContext)
   const setup = useGameSelector((state) => state.setup) ?? {}
   const { history, isLoaded } = useFlatHistory()
@@ -30,29 +33,17 @@ export const History: FC<HistoryProps> = (props) => {
     return context.logs.getSetupLogDescriptions(setup)
   }, [setup])
 
-  // Scroll to bottom when loaded or when opening
+  // Scroll to bottom when loaded or when opening: the list is held by its bottom, which is 0
   useEffect(() => {
-    if (!scrollRef.current || !open || !isLoaded) return
-    const el = scrollRef.current
-    const scrollToBottom = () => el.scrollTo({ top: el.scrollHeight - el.clientHeight })
-    scrollToBottom()
-    const content = el.firstElementChild
-    if (!content) return
-    const observer = new ResizeObserver(scrollToBottom)
-    observer.observe(content)
-    // Stop auto-scrolling as soon as the user scrolls manually
-    const onUserScroll = () => { observer.disconnect(); el.removeEventListener('wheel', onUserScroll); el.removeEventListener('touchmove', onUserScroll) }
-    el.addEventListener('wheel', onUserScroll, { once: true })
-    el.addEventListener('touchmove', onUserScroll, { once: true })
-    const timeout = setTimeout(() => { observer.disconnect(); onUserScroll() }, 2000)
-    return () => { observer.disconnect(); clearTimeout(timeout); onUserScroll() }
+    if (open && isLoaded) scrollRef.current?.scrollTo({ top: 0 })
   }, [open, isLoaded])
 
   return (
     <ThemeProvider theme={theme => ({ ...theme, buttons: historyButtonCss })}>
       <SharedIntersectionContext.Provider value={sharedObserver}>
         <div css={scrollCss} ref={scrollRef} {...rest}>
-          <div css={scrollContentCss}>
+          <ScrollToBottomButton scrollRef={scrollRef} count={history.length}/>
+          <div css={[scrollContentCss, isPortrait && portraitContentCss]}>
             <StartGameHistory/>
             {setupLogs.map((log, index) =>
               <SetupLogItem key={`setup_${index}`} log={log} game={setup} index={index} css={itemCss}
@@ -79,6 +70,10 @@ export const History: FC<HistoryProps> = (props) => {
 }
 
 
+/**
+ * Held by its bottom, like the chat: the entries are only rendered when they come in sight, and the ones above may then change
+ * height without moving what the player reads. Safari does not make up for it by itself, unlike Chrome.
+ */
 const scrollCss = css`
   overflow-x: hidden;
   overflow-y: scroll;
@@ -96,15 +91,21 @@ const scrollCss = css`
     background-color: rgba(74, 74, 74, 0.3);
   }
 
+  overscroll-behavior: contain;
   align-self: stretch;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
 `
 
 const scrollContentCss = css`
   position: relative;
+  flex-shrink: 0;
   padding-bottom: 0.5em;
   font-size: 0.5em;
+`
+
+const portraitContentCss = css`
+  font-size: max(0.5em, 14px);
 `
 
 export const historyButtonCss = [linkButtonCss, css`

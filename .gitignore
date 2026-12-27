@@ -16,3 +16,6 @@
 
 # Claude
 /.claude/settings.local.json
+
+# Working notes
+/docs/

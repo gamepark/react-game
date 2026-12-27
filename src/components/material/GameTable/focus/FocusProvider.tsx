@@ -1,9 +1,10 @@
 import { MaterialItem } from '@gamepark/rules-api'
 import { flatten, sumBy } from 'es-toolkit'
 import { values } from 'es-toolkit/compat'
-import { createContext, ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useControls } from 'react-zoom-pan-pinch'
 import { useDraggedItem, useMaterialContext, useZoomToElements } from '../../../../hooks'
+import { useScreen } from '../../../../hooks/useScreen'
 import { getItemLocator, ItemContext, MaterialContext } from '../../../../locators'
 import { MaterialFocus, StaticItem } from './MaterialFocus'
 
@@ -62,11 +63,11 @@ export function FocusProvider({ children }: { children?: ReactNode }) {
     doSetFocus(focus)
   }, [])
 
-  const doFocus = useCallback(() => {
+  const doFocus = useCallback((animationTime?: number) => {
     focusAppliedRef.current = true
     const focus = focusStateRef.current
     const elements = Array.from(focusRefs.current)
-    setTimeout(() => zoomToElementsRef.current(elements, { animationTime: focus?.animationTime ?? 1000, margin: focus?.margin, scale: focus?.scale }), 50)
+    setTimeout(() => zoomToElementsRef.current(elements, { animationTime: animationTime ?? focus?.animationTime ?? 1000, margin: focus?.margin, scale: focus?.scale }), 50)
   }, [])
 
   const focusRef = useCallback((ref: HTMLElement | null) => {
@@ -83,7 +84,7 @@ export function FocusProvider({ children }: { children?: ReactNode }) {
     // whatever it did get, rather than silently doing nothing at all.
     if (!focusAppliedRef.current && !draggingRef.current) {
       if (focusTimeout.current) clearTimeout(focusTimeout.current)
-      focusTimeout.current = setTimeout(doFocus, focusRefs.current.size >= countFocusRef.current ? 0 : incompleteFocusDelay)
+      focusTimeout.current = setTimeout(() => doFocus(), focusRefs.current.size >= countFocusRef.current ? 0 : incompleteFocusDelay)
     }
     // Return a cleanup so an unmounted node is removed from the set instead of lingering as a
     // detached, un-zoomable ghost (React 19 ref cleanup; react-merge-refs v3 forwards it too).
@@ -91,6 +92,15 @@ export function FocusProvider({ children }: { children?: ReactNode }) {
       focusRefs.current.delete(ref)
     }
   }, [])
+
+  // The table is seen whole again when the player turns their phone (see GameTable): back to what was in focus, at its new place
+  const { orientation } = useScreen()
+  const shownOrientation = useRef(orientation)
+  useEffect(() => {
+    if (shownOrientation.current === orientation) return
+    shownOrientation.current = orientation
+    if (focusStateRef.current && focusAppliedRef.current && focusRefs.current.size) doFocus(0)
+  }, [orientation, doFocus])
 
   const value = useMemo(() => ({ focus, setFocus, focusRef }), [focus, setFocus, focusRef])
 

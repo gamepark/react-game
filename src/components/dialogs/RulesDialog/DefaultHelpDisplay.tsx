@@ -4,6 +4,7 @@ import { isEqual } from 'es-toolkit'
 import { ReactNode } from 'react'
 import { fontSizeCss } from '../../../css'
 import { useMaterialContext, useMaterialDescription } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { ItemContext, MaterialContext, ParentFace } from '../../../locators'
 import { MaterialComponent, MaterialHelpDisplayProps } from '../../material'
 import { LocationDisplay } from '../../material/locations/LocationDisplay'
@@ -12,6 +13,7 @@ export const DefaultHelpDisplay = <P extends number = number, M extends number =
   { item, itemType, itemIndex, displayIndex }: MaterialHelpDisplayProps<P, M, L>
 ) => {
   const context = useMaterialContext<P, M, L>()
+  const isPortrait = useIsPortrait()
   const description = useMaterialDescription<P, M, L>(itemType)
   if (!description) return null
   const itemContext: ItemContext<P, M, L> = { ...context, type: itemType, index: itemIndex!, displayIndex: displayIndex! }
@@ -26,7 +28,7 @@ export const DefaultHelpDisplay = <P extends number = number, M extends number =
     <div css={css`position: relative; flex-shrink: 0;`}>
       <MaterialComponent type={itemType} itemId={item.id} itemIndex={itemIndex} displayIndex={displayIndex}
                          backChildren={faceContent(ParentFace.Back)} css={[
-        fontSizeCss(Math.min(75 / height, 75 / width, 10)),
+        isPortrait ? portraitSizeCss(width, height) : fontSizeCss(Math.min(75 / height, 75 / width, 10)),
         description.getHelpDisplayExtraCss(item, itemContext)
       ]}>
         {faceContent(ParentFace.Front)}
@@ -34,6 +36,11 @@ export const DefaultHelpDisplay = <P extends number = number, M extends number =
     </div>
   )
 }
+
+/** A third of the height of a vertical screen, for the text under the picture to be seen */
+export const portraitSizeCss = (width: number, height: number) => css`
+  font-size: min(${32 / height}vh, ${64 / width}vw);
+`
 
 type FaceLocationsProps<P extends number, M extends number, L extends number> = {
   item: MaterialItem<P, L>

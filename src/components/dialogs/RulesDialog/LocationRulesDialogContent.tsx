@@ -2,7 +2,9 @@ import { css, useTheme } from '@emotion/react'
 import { LocationHelpDisplay, MaterialMoveBuilder } from '@gamepark/rules-api'
 import { fontSizeCss } from '../../../css'
 import { useItemLocator, useMaterialContext, usePlay } from '../../../hooks'
-import { helpDialogContentCss } from './RulesHelpDialogContent'
+import { useIsPortrait } from '../../../hooks/useScreen'
+import { portraitSizeCss } from './DefaultHelpDisplay'
+import { helpDialogContentCss, portraitHelpContentCss, portraitHelpCss } from './RulesHelpDialogContent'
 import displayHelp = MaterialMoveBuilder.displayHelp
 
 export type LocationRulesDialogContentProps<P extends number = number, L extends number = number> = {
@@ -14,6 +16,7 @@ export const LocationRulesDialogContent = <P extends number = number, M extends 
 ) => {
   const play = usePlay()
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const context = useMaterialContext<P, M, L, R, V>()
   const locator = useItemLocator<P, M, L, R, V>(location.type)
   const description = locator?.getLocationDescription(location, context)
@@ -21,11 +24,11 @@ export const LocationRulesDialogContent = <P extends number = number, M extends 
   if (!Help) return null
   const image = description?.getHelpImage(location, context)
   const { width, height } = description?.getLocationSize(location, context) ?? { width: 0, height: 0 }
-  return <div css={[flex, theme.dialog.helpLayout]}>
+  return <div css={[flex, isPortrait && portraitHelpCss, theme.dialog.helpLayout]}>
     {!!image &&
-      <div css={[noShrink, fontSizeCss(Math.min(75 / height, 75 / width, 10)), backgroundImage(image, height, width)]}/>
+      <div css={[noShrink, isPortrait ? portraitSizeCss(width, height) : fontSizeCss(Math.min(75 / height, 75 / width, 10)), backgroundImage(image, height, width)]}/>
     }
-    <div css={[helpDialogContentCss, theme.dialog.content]}>
+    <div css={[helpDialogContentCss, isPortrait && portraitHelpContentCss, theme.dialog.content]}>
       <Help location={location} closeDialog={() => play(displayHelp(undefined), { transient: true })}/>
     </div>
   </div>

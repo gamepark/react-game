@@ -1,4 +1,4 @@
-import { ItemMove, ItemMoveType } from '@gamepark/rules-api'
+import { ItemMove, ItemMoveType, MaterialGame } from '@gamepark/rules-api'
 import { getSoundKitMoveSounds, getSoundKitSounds, SoundBatch, SoundKit } from './sound/defaultSounds'
 import { MaterialSoundConfig } from './sound/MaterialSoundConfig'
 import { ensureMaterialSoundConfig } from './sound/sound.utils'
@@ -66,8 +66,10 @@ export abstract class ComponentDescription<Id = any> {
 
   /**
    * All the images that can be used to display the component, and therefore should be preloaded with the web page.
+   * @param _game The game that starts, to leave out what it does not use, like the cards of an expansion that is not played.
+   * Undefined while it is loading: only return the images that every game needs, the others are asked again as soon as it is known.
    */
-  abstract getImages(): string[]
+  abstract getImages(_game?: MaterialGame): string[]
 
   /**
    * Height of the component.
