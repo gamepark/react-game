@@ -1,6 +1,7 @@
 import { css } from '@emotion/react'
 import { MutableRefObject, ReactElement, ReactNode, useEffect, useRef } from 'react'
 import InfiniteScroll from 'react-infinite-scroll-component'
+import { ScrollToBottomButton } from '../ScrollToBottomButton'
 import { ChatMessage } from './ChatMessage'
 
 type CommonChatProps = {
@@ -29,6 +30,7 @@ export function CommonChat(props: CommonChatProps) {
   return (
     <>
       <div ref={scrollRef} id="chat" css={scrollCss} {...rest}>
+        <ScrollToBottomButton scrollRef={scrollRef} count={messages.length}/>
         <InfiniteScroll dataLength={messages.length}
                         next={fetchMore}
                         css={scrollContentCss}

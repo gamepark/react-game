@@ -120,6 +120,10 @@ export interface JournalTheme {
   tabSelected?: Interpolation<GameTheme>
   /** The bar at the bottom of the chat where a message is typed: the form holding the input and the send button */
   chatBar?: Interpolation<GameTheme>
+  /** The button that goes back to the last entries of the history or of the chat, displayed when the player went up to read the older ones */
+  bottomButton?: Interpolation<GameTheme>
+  /** The cross that sends an entry of the live log away, when it is dismissible */
+  dismissButton?: Interpolation<GameTheme>
   /**
    * Style of one history entry. Any "font-size" here is relative to the default entry size:
    * "1em" keeps the standard size, "1.05em" makes the text 5% bigger.
