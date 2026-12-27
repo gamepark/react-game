@@ -85,7 +85,7 @@ export const LoadingScreen = ({
 
 const LoadingProgress = ({ loaded, total, failed, retry, game }: ImagesProgress & { game: string }) => {
   // The texts of the platform, or those of the game when it brings its own
-  const { t } = useTranslation(['common', game], { useSuspense: false })
+  const { t } = useTranslation(['common', game], { nsMode: 'fallback', useSuspense: false })
   // The other images may still arrive: the button only comes once nothing more is expected
   if (failed > 0 && loaded + failed === total) {
     return (
@@ -214,12 +214,14 @@ const progressStyle = css`
   margin-top: 1em;
   border-radius: 1em;
   overflow: hidden;
-  background: color-mix(in srgb, currentColor 22%, transparent);
+  background: rgba(0, 0, 0, 0.6);
+  padding: 0.3em;
+  box-sizing: border-box;
 
   > div {
     height: 100%;
     border-radius: inherit;
-    background: currentColor;
+    background: white;
     transition: width 0.3s;
   }
 `
@@ -229,6 +231,11 @@ const failureStyle = css`
   flex-direction: column;
   align-items: center;
   gap: 1em;
+  margin-top: 1em;
+  padding: 1.6em 2.4em 2em;
+  border-radius: 1em;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
   /* The screen lets everything through, but this */
   pointer-events: auto;
 
@@ -241,8 +248,8 @@ const failureStyle = css`
     padding: 0.4em 1.2em;
     border: 0;
     border-radius: 2em;
-    background: var(--gp-primary);
-    color: white;
+    background: white;
+    color: black;
     font: inherit;
     font-size: calc(3.2em * var(--gp-scale));
     font-weight: bold;
