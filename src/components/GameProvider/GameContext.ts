@@ -13,6 +13,11 @@ export type GameContext<Game = any, Move = any, PlayerId extends number = number
   materialI18n?: Record<string, Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>>
   locators?: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
   rulesHelp?: Record<number, ComponentType<{ close: () => void }>>
+  /**
+   * The windows of the game, that bring their own dialog. Each one is displayed by the move displayRulesHelp with its id, that must not be the id of a rule.
+   * Like any other help, it does not depend on the state of the game: it stays open while the others play.
+   */
+  windows?: Record<number, ComponentType<{ close: () => void, back?: () => void }>>
   optionsSpec?: any
   animations?: Animations<Game, Move, PlayerId>
   tutorial?: TutorialDescription<Game, Move, PlayerId>
