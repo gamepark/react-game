@@ -3,7 +3,7 @@ import { GridBoundaries, MaterialItem, MaterialMove } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
 import { memo, useRef } from 'react'
 import { MaterialContextRefContext, useLegalMoves, useMaterialContext, useMaterialContextRef } from '../../../hooks'
-import { getLocationOriginCss } from '../../../locators'
+import { getItemLocator, getLocationOriginCss } from '../../../locators'
 import { ItemMenuWrapper } from '../ItemMenuWrapper'
 import { MaterialDescription } from '../MaterialDescription'
 import { StaticItem, useFocusContext } from './focus'
@@ -56,10 +56,10 @@ type StaticItemDisplayProps = StaticItemsTypeDisplayProps & {
 
 const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, ...props }: StaticItemDisplayProps) => {
   const context = useMaterialContextRef()
-  const locator = context.locators[item.location.type]
   const { focus } = useFocusContext()
   const isFocused = focus && getStaticItemsOfType(focus.staticItems, type).some(focusedItem => isEqual(focusedItem, item))
   const itemContext = { ...context, type, index, displayIndex }
+  const locator = getItemLocator(item, itemContext)
   const menu = description.getItemMenu(item, itemContext, legalMoves)
   const locationOriginCss = getLocationOriginCss(boundaries, locator?.getLocationOrigin(item.location, context))
   return <>

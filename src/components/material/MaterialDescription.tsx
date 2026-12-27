@@ -20,7 +20,7 @@ import { partition } from 'es-toolkit/compat'
 import { TFunction } from 'i18next'
 import { ComponentType, HTMLAttributes, ReactNode } from 'react'
 import { Trans } from 'react-i18next'
-import { getItemFromContext, ItemContext, Locator, MaterialContext } from '../../locators'
+import { getItemFromContext, getItemLocator, ItemContext, Locator, MaterialContext } from '../../locators'
 import { DefaultHelpDisplay } from '../dialogs'
 import { defaultElevation, getElevationKeyframes } from './animations'
 import { ComponentDescription } from './ComponentDescription'
@@ -286,11 +286,28 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    */
   getItemTransform(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>): string[] {
     const transform = ['translate(-50%, -50%)']
-    const locator = context.locators[item.location.type]
+    const locator = getItemLocator(item, context)
     if (locator) {
       transform.push(...locator.placeItem(item, context))
     }
     return transform
+  }
+
+  /**
+   * The locator that displays an item: where it is, whether it is hidden, how it grows when it is hovered, where it comes from in an animation.
+   * By default, the one of its location. Override it to display some items somewhere else for a while, although they do not move in the
+   * game: the cards of an army spread on a panel while the player must choose one of them, for instance. They remain the items of the
+   * game: they are dragged and dropped like any other.
+   *
+   * It is also asked where an item is about to go, during its animation: judge from the item and the context received.
+   * Always return the same instances: an item is rendered again when its locator changes.
+   *
+   * @param item Item to display
+   * @param context Context of the item
+   * @returns The locator to use, undefined when the location of the item has none
+   */
+  getLocator(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>): Locator<P, M, L, R, V> | undefined {
+    return context.locators[item.location.type]
   }
 
   /**
