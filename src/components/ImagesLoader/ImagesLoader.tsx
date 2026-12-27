@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Picture } from '../Picture'
 
 export type ImagesProgress = {
@@ -13,22 +13,26 @@ export type ImagesProgress = {
 }
 
 export type ImagesLoaderProps = {
+  /** Images can be added while the first ones are loading: they are not loaded again */
   images: string[]
+  /** Called once, when all the images are loaded. As long as it is not given, there may be more images to come */
   onImagesLoad?: () => void
   /** Called each time an image is loaded or could not be: give it to the {@link LoadingScreen} to display a progress bar */
   onProgress?: (progress: ImagesProgress) => void
 }
 
-export const ImagesLoader = ({ images, onImagesLoad, onProgress }: ImagesLoaderProps) => {
-  const loaded = useRef(new Set<number>())
-  const failed = useRef(new Set<number>())
+export const ImagesLoader = ({ images: allImages, onImagesLoad, onProgress }: ImagesLoaderProps) => {
+  const images = useMemo(() => [...new Set(allImages)], [allImages])
+  const loaded = useRef(new Set<string>())
+  const failed = useRef(new Set<string>())
+  const isDone = useRef(false)
   // An image that failed is mounted again with a new key: the browser asks for it again
-  const [attempts, setAttempts] = useState<Record<number, number>>({})
+  const [attempts, setAttempts] = useState<Record<string, number>>({})
 
   const retry = () => {
-    const indexes = [...failed.current]
+    const retried = [...failed.current]
     failed.current.clear()
-    setAttempts((attempts) => ({ ...attempts, ...Object.fromEntries(indexes.map((index) => [index, (attempts[index] ?? 0) + 1])) }))
+    setAttempts((attempts) => ({ ...attempts, ...Object.fromEntries(retried.map((image) => [image, (attempts[image] ?? 0) + 1])) }))
     report()
   }
   // Many images can arrive together: the progress is given once per frame at most
@@ -44,29 +48,35 @@ export const ImagesLoader = ({ images, onImagesLoad, onProgress }: ImagesLoaderP
     if (frame.current !== undefined) cancelAnimationFrame(frame.current)
     frame.current = undefined
   }, [])
-  const onLoad = (index: number) => {
-    if (loaded.current.has(index)) return
-    loaded.current.add(index)
-    report()
-    if (loaded.current.size === images.length) onImagesLoad?.()
+  const checkDone = () => {
+    if (isDone.current || !onImagesLoad || images.some((image) => !loaded.current.has(image))) return
+    isDone.current = true
+    onImagesLoad()
   }
-  const onError = (index: number) => {
-    failed.current.add(index)
+  const onLoad = (image: string) => {
+    if (loaded.current.has(image)) return
+    loaded.current.add(image)
+    report()
+    checkDone()
+  }
+  const onError = (image: string) => {
+    failed.current.add(image)
     report()
   }
 
-  const isEmpty = images.length === 0
+  // Nothing is left to load when the last images are known: no image will tell it
+  const isWaited = onImagesLoad !== undefined
   useEffect(() => {
-    if (!isEmpty || !onImagesLoad) return
-    const timeout = setTimeout(onImagesLoad)
+    if (!isWaited) return
+    const timeout = setTimeout(checkDone)
     return () => clearTimeout(timeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEmpty])
+  }, [images, isWaited])
 
   return (
     <>
-      {images.map((image, index) => (
-        <Picture key={`${index}-${attempts[index] ?? 0}`} src={image} alt="" style={{ display: 'none' }} onLoad={() => onLoad(index)} onError={() => onError(index)}/>
+      {images.map((image) => (
+        <Picture key={`${image}-${attempts[image] ?? 0}`} src={image} alt="" style={{ display: 'none' }} onLoad={() => onLoad(image)} onError={() => onError(image)}/>
       ))}
     </>
   )
