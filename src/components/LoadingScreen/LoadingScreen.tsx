@@ -15,9 +15,19 @@ import { gameContext } from '../GameProvider'
 import { ImagesProgress } from '../ImagesLoader'
 import { Picture } from '../Picture'
 
+export type ExtensionBox = {
+  image: string
+  /** Whether the extension is played. Unknown until the game is loaded: leave it false or undefined meanwhile */
+  played?: boolean
+}
+
 export type LoadingScreenProps = {
-  /** The box of the game, or several boxes: the one of the game first, then those of the extensions that are played, displayed beside it */
-  gameBox?: string | string[]
+  gameBox?: string
+  /**
+   * The boxes of all the extensions of the game, always the same. They are loaded at once, without waiting to know which ones are played.
+   * Those that are played then appear beside the box of the game, which never moves
+   */
+  extensionBoxes?: ExtensionBox[]
   display: boolean
   /** What {@link ImagesLoader} reports: displays a progress bar, then a button to load again the images that could not be */
   progress?: ImagesProgress
@@ -25,6 +35,7 @@ export type LoadingScreenProps = {
 
 export const LoadingScreen = ({
                                 gameBox = '/box-640.png',
+                                extensionBoxes = [],
                                 display,
                                 progress,
                                 ...props
@@ -33,7 +44,7 @@ export const LoadingScreen = ({
   const { ready: creditsReady } = useTranslation('credits', { useSuspense: false })
   const query = new URLSearchParams(window.location.search)
   const locale = query.get('locale') || 'en'
-  const [box, ...extensionBoxes] = Array.isArray(gameBox) ? gameBox : [gameBox]
+  const playedBoxes = extensionBoxes.filter(({ played }) => played)
   const { name: boardGameName } = useGetBoardGameName(game, locale)
   const { credits } = useGetBoardGameCredits(game)
   const [includeInLayout, setIncludeInLayout] = useState(display)
@@ -59,13 +70,13 @@ export const LoadingScreen = ({
   const musicians = credits?.musicians ?? []
   return (
     <div css={[loadingScreenStyle, !display && hiddenStyle]} {...props}>
-      {extensionBoxes.length > 0 ? (
-        <div css={[boxesStyle, extensionBoxes.length > 1 && severalStyle]}>
-          <Picture css={boxStyle} src={box} alt={boardGameName ?? game}/>
-          {extensionBoxes.map((src, index) => <Picture key={src} css={[boxStyle, extensionBoxStyle(index)]} src={src} alt=""/>)}
+      {gameBox && (
+        <div css={boxesStyle}>
+          <Picture css={gameBoxStyle} src={gameBox} alt={boardGameName ?? game}/>
+          {extensionBoxes.map((extension) => (
+            <ExtensionPicture key={extension.image} image={extension.image} index={playedBoxes.indexOf(extension)} count={playedBoxes.length}/>
+          ))}
         </div>
-      ) : (
-        box && <Picture css={gameBoxStyle} src={box} alt={boardGameName ?? game}/>
       )}
       <h2 css={gameTitle}>{boardGameName ?? ' '}</h2>
       {creditsReady && (
@@ -80,6 +91,16 @@ export const LoadingScreen = ({
       )}
       {progress && <LoadingProgress {...progress} game={game}/>}
     </div>
+  )
+}
+
+/** Already there but invisible, so it is loaded early. It only appears when it is played, and complete */
+const ExtensionPicture = ({ image, index, count }: { image: string, index: number, count: number }) => {
+  const [loaded, setLoaded] = useState(false)
+  const displayed = index >= 0
+  return (
+    <Picture css={[extensionBoxStyle, displayed && extensionPlaceStyle(index, count), displayed && loaded && visibleStyle]}
+             src={image} alt="" aria-hidden={!displayed} onLoad={() => setLoaded(true)}/>
   )
 }
 
@@ -140,16 +161,6 @@ const loadingScreenStyle = (theme: Theme) => css`
   }
 `
 
-const gameBoxStyle = css`
-  position: relative;
-  width: 62em;
-  height: 62em;
-  margin-top: 7em;
-  margin-bottom: 2em;
-  filter: drop-shadow(1px 0 white) drop-shadow(0 1px white) drop-shadow(-1px 0 white) drop-shadow(0 -1px white);
-`
-
-/** The extensions step in front of the lower corners of the box on a vertical screen, and stand at its sides on a horizontal one */
 const boxesStyle = css`
   position: relative;
   flex: none;
@@ -157,43 +168,44 @@ const boxesStyle = css`
   height: 62em;
   margin-top: 7em;
   margin-bottom: 2em;
-  /* With a single extension, both boxes are centered together */
-  @media (min-aspect-ratio: 1) {
-    left: 16em;
-  }
-  @media (max-aspect-ratio: 1) {
-    margin-bottom: 26em;
-  }
 `
 
-const severalStyle = css`
-  @media (min-aspect-ratio: 1) {
-    left: 0;
-  }
-`
+const boxOutline = 'filter: drop-shadow(1px 0 white) drop-shadow(0 1px white) drop-shadow(-1px 0 white) drop-shadow(0 -1px white);'
 
-const boxStyle = css`
-  position: absolute;
-  left: 0;
-  bottom: 0;
+const gameBoxStyle = css`
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(1px 0 white) drop-shadow(0 1px white) drop-shadow(-1px 0 white) drop-shadow(0 -1px white);
+  ${boxOutline}
 `
 
-const extensionBoxStyle = (index: number) => {
+const extensionBoxStyle = css`
+  position: absolute;
+  bottom: 0;
+  width: 34em;
+  height: 37em;
+  object-fit: contain;
+  object-position: center bottom;
+  opacity: 0;
+  transition: opacity 0.5s;
+  ${boxOutline}
+  @media (max-aspect-ratio: 1) {
+    width: 30em;
+    height: 32em;
+  }
+`
+
+const visibleStyle = css`
+  opacity: 1;
+`
+
+/** At the sides of the box on a horizontal screen, in front of its lower corners on a vertical one. A single extension is at its right */
+const extensionPlaceStyle = (index: number, count: number) => {
   const row = Math.floor(index / 2)
-  const side = index % 2 ? 'right' : 'left'
+  const side = count === 1 || index % 2 ? 'right' : 'left'
   return css`
-    width: 38em;
-    height: 41em;
-    left: auto;
-    ${side}: ${-39 - row * 20}em;
+    ${side}: ${-35 - row * 20}em;
     @media (max-aspect-ratio: 1) {
-      ${side}: ${-14 + row * 12}em;
-      bottom: -25em;
+      ${side}: ${-17 + row * 12}em;
     }
   `
 }
