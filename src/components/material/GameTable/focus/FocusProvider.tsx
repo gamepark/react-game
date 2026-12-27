@@ -5,7 +5,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { useControls } from 'react-zoom-pan-pinch'
 import { useDraggedItem, useMaterialContext, useZoomToElements } from '../../../../hooks'
 import { useScreen } from '../../../../hooks/useScreen'
-import { ItemContext, MaterialContext } from '../../../../locators'
+import { getItemLocator, ItemContext, MaterialContext } from '../../../../locators'
 import { MaterialFocus, StaticItem } from './MaterialFocus'
 
 export type FocusContextType<P extends number = number, M extends number = number, L extends number = number> = {
@@ -130,7 +130,7 @@ function countFocusRefs(focus: MaterialFocus | undefined, context: MaterialConte
  * DOM entirely and will never register a focus ref, so counting it would leave the focus waiting forever.
  */
 function countItemRefs(item: MaterialItem, itemContext: ItemContext): number {
-  const locator = itemContext.locators[item.location.type]
+  const locator = getItemLocator(item, itemContext)
   const quantity = item.quantity ?? 1
   if (!locator) return quantity
   let count = 0

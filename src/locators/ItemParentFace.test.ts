@@ -14,7 +14,7 @@ const contextOf = (flipped: boolean, tokenLocator: Locator) => {
   const cardLocator = new Locator()
   cardLocator.coordinates = { x: 10, y: 0, z: 0 }
   const material = {
-    [CARD]: { getSize: () => ({ width: 6, height: 8 }), getThickness: () => 0.05, getFaceRotation: () => (flipped ? 180 : 0) }
+    [CARD]: { getLocator: (item, context) => context.locators[item.location.type], getSize: () => ({ width: 6, height: 8 }), getThickness: () => 0.05, getFaceRotation: () => (flipped ? 180 : 0) }
   }
   const rules = { material: (type) => ({ getItem: () => (type === CARD ? card : undefined) }), game: { items: { [CARD]: [card] } } }
   return { type: TOKEN, index: 0, displayIndex: 0, rules, material, locators: { 1: cardLocator, 2: tokenLocator }, player: 1 }

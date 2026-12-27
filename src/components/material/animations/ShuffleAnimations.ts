@@ -1,7 +1,7 @@
 import { css, Interpolation, keyframes, Theme } from '@emotion/react'
 import { Animation } from '@gamepark/react-client'
 import { Shuffle } from '@gamepark/rules-api'
-import { getItemFromContext, ItemContext } from '../../../locators'
+import { getItemFromContext, getItemLocator, ItemContext } from '../../../locators'
 import { ItemAnimations } from './ItemAnimations'
 import { MaterialGameAnimationContext } from './MaterialGameAnimations'
 import { transformItem } from './transformItem.util'
@@ -73,7 +73,7 @@ export class ShuffleAnimations<P extends number = number, M extends number = num
   getItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<Shuffle<M>>): Interpolation<Theme> {
     if (context.type !== animation.move.itemType || !animation.move.indexes.includes(context.index)) return
     const item = getItemFromContext(context)
-    const locator = context.locators[item.location.type]
+    const locator = getItemLocator(item, context)
     // Items removed from the DOM (typically the cards below a deck's display limit) must not pop into
     // view just to take part in the shuffle: only what the player already sees is animated.
     if (locator?.hide(item, context) || locator?.ignore(item, context)) return

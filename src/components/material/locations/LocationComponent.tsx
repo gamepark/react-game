@@ -38,6 +38,7 @@ export const LocationComponent = forwardRef<HTMLDivElement, LocationComponentPro
     },
     onFinish: () => setClicking(false),
     onCancel: (_, { reason }) => {
+      setClicking(false)
       if (reason === LongPressCallbackReason.CancelledByRelease && onShortClick) {
         const time = new Date().getTime()
         if (time - lastShortClick.current < 300) return

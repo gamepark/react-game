@@ -3,7 +3,7 @@ import { css } from '@emotion/react'
 import { GridBoundaries, isMoveItem, Location, MaterialMove } from '@gamepark/rules-api'
 import { useCallback, useState } from 'react'
 import { useDraggedItem, useLegalMoves, useMaterialContext } from '../../../hooks'
-import { getLocationOriginCss } from '../../../locators'
+import { getItemLocator, getLocationOriginCss } from '../../../locators'
 import { MaterialComponent } from '../MaterialComponent'
 import { getBestDropMove } from '../utils/getBestDropMove'
 
@@ -30,8 +30,8 @@ export const DropPreview = ({ boundaries }: { boundaries: GridBoundaries }) => {
     const item = context.rules.material(type).getItem(index)
     const futureItem = { ...item, location: { type: location.type, ...bestMove.location } }
     const description = context.material[type]!
-    const locator = context.locators[futureItem.location.type]
     const itemContext = { ...context, type, index, displayIndex: 0 }
+    const locator = getItemLocator(futureItem, itemContext)
     return <div css={getLocationOriginCss(boundaries, locator?.getLocationOrigin(futureItem.location, itemContext))}>
       <MaterialComponent type={type} itemIndex={index} displayIndex={0} itemId={item.id} css={previewCss} preview
                          style={{ transform: 'translateZ(5em) ' + description.getItemTransform(futureItem, itemContext).join(' ') }}

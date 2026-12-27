@@ -1,7 +1,7 @@
 import { css, Interpolation, Theme } from '@emotion/react'
 import { HiddenMaterialRules, HidingSecretsStrategy, MaterialItem } from '@gamepark/rules-api'
 import { backgroundCss, borderRadiusCss, getShineEffect, maskedShineEffect, playDownCss, shadowCss, ShineMask, sizeCss, transformCss } from '../../../css'
-import { ItemContext, MaterialContext } from '../../../locators'
+import { getItemLocator, ItemContext, MaterialContext } from '../../../locators'
 import { mirrorTransforms } from '../animations'
 import { MaterialContentProps } from '../MaterialDescription'
 import { MobileMaterialDescription } from '../MobileMaterialDescription'
@@ -226,7 +226,7 @@ export abstract class FlatMaterialDescription<P extends number = number, M exten
    * back on, at the price of a transition that swings the item sideways on its way (see {@link mirrorTransforms}).
    */
   getHoverTransform(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>): string[] {
-    const locator = context.locators[item.location.type]
+    const locator = getItemLocator(item, context)
     const flipped = this.isFlippedOnTable(item, context)
     if (!locator || (this.backImage && flipped)) return []
     const transform = locator.getHoverTransform(item, context)
