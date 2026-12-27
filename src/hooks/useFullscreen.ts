@@ -2,6 +2,7 @@ import fscreen from 'fscreen'
 import NoSleep from 'nosleep.js'
 import {useContext, useEffect, useState} from 'react'
 import {gameContext} from '../components'
+import {getGameOrientation} from '../components/GameProvider/screen/screen'
 import {isFramedByPlatform, onPlatformFullscreenChange, requestPlatformFullscreen} from '../utilities/platform.util'
 
 const noSleep = new NoSleep()
@@ -12,7 +13,7 @@ export const useFullscreen = () => {
   const framed = isFramedByPlatform()
   const [fullscreen, setFullscreen] = useState(!fscreen.fullscreenEnabled)
   // The orientation locked in full screen (phones), none for a game that plays either way
-  const gameOrientation = useContext(gameContext).orientation ?? 'landscape'
+  const gameOrientation = getGameOrientation(useContext(gameContext))
   const lockedOrientation = gameOrientation === 'any' ? undefined : gameOrientation
 
   const toggleFullscreen = () => {

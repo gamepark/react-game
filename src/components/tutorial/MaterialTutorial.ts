@@ -72,6 +72,8 @@ export type TutorialPopup = {
     height?: number,
     width?: number,
   }
+  /** The place and the size on a vertical screen. By default, the popup is centered on the whole width, at the same height as in landscape */
+  portrait?: Pick<TutorialPopup, 'position' | 'size'>
 }
 
 export function isMaterialTutorial<P extends number = number, M extends number = number, L extends number = number>(

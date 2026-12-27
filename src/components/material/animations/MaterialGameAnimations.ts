@@ -3,7 +3,8 @@ import { Animation, AnimationContext, Animations, AnimationStep, DisplayedAction
 import { GridBoundaries, isEndPlayerTurn, ItemMove, MaterialGame, MaterialMove, MaterialRules, MoveKind } from '@gamepark/rules-api'
 import { uniq } from 'es-toolkit'
 import { ItemContext, MaterialContext } from '../../../locators'
-import { GameContext } from '../../GameProvider'
+import { GameContext, getScreen } from '../../GameProvider'
+import { getScreenLayout } from '../../GameProvider/screen/getScreenLayout'
 import { MaterialSoundConfig } from '../sound'
 import { ensureMaterialSoundConfig } from '../sound/sound.utils'
 import { AnimationBuilder, AnimationPredicate, isMaterial, isMoveType, isRule } from './AnimationBuilder'
@@ -137,11 +138,13 @@ export class MaterialGameAnimations<P extends number = number, M extends number 
   // ==========================================
 
   override getDuration(move: MaterialMove<P, M, L, R, V>, context: MaterialGameAnimationContext<P, M, L, R, V>): number {
+    const { material, locators } = getScreenLayout(context)
     const materialContext: MaterialAnimationContext<P, M, L, R, V> = {
       rules: new context.Rules(context.game) as MaterialRules<P, M, L, R, V>,
-      material: context.material!,
-      locators: context.locators!,
+      material: material!,
+      locators: locators!,
       player: context.playerId,
+      screen: getScreen(),
       action: context.action
     }
 
