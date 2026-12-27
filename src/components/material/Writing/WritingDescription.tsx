@@ -1,6 +1,6 @@
 import { css } from '@emotion/react'
 import { ReactNode } from 'react'
-import { borderRadiusCss, shineEffect, sizeCss, transparencyShadowEffect } from '../../../css'
+import { borderRadiusCss, getShineEffect, sizeCss, transparencyShadowEffect } from '../../../css'
 import { MaterialContentProps, MaterialDescription } from '../MaterialDescription'
 
 export abstract class WritingDescription<P extends number = number, M extends number = number, L extends number = number, ItemId = any, R extends number = number, V extends number = number>
@@ -20,7 +20,7 @@ export abstract class WritingDescription<P extends number = number, M extends nu
       faceCss,
       sizeCss(size.width, size.height),
       borderRadius && borderRadiusCss(borderRadius),
-      highlight ? shineEffect : playDown && transparencyShadowEffect
+      highlight ? getShineEffect(size) : playDown && transparencyShadowEffect
     ]}>
       {this.getFrontContent(itemId)}
     </div>

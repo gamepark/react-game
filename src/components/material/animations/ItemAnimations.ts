@@ -2,7 +2,7 @@ import { css, Interpolation, keyframes, Theme } from '@emotion/react'
 import { Animation, Animations } from '@gamepark/react-client'
 import { DisplayedItem, GridBoundaries, ItemMove, Location, MaterialGame, MaterialItem, MaterialMove, MaterialRules, MaterialRulesCreator } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
-import { getItemFromContext, ItemContext, MaterialContext } from '../../../locators'
+import { getItemFromContext, getItemLocator, ItemContext, MaterialContext } from '../../../locators'
 import { getScreen } from '../../GameProvider/screen/screen'
 import { getScreenLayout } from '../../GameProvider/screen/getScreenLayout'
 import { MaterialGameAnimationContext } from './MaterialGameAnimations'
@@ -300,7 +300,7 @@ export class ItemAnimations<P extends number = number, M extends number = number
     animation: Animation<ItemMove<P, M, L>>
   ): Interpolation<Theme> {
     const item = getItemFromContext(context)
-    const locator = context.locators[item.location.type]
+    const locator = getItemLocator(item, context)
     if (!locator) return
     // Siblings that are not displayed (e.g. cards beyond a DeckLocator's limit) must not animate:
     // bypassing hide for them would make them pop into view during the move.
@@ -336,7 +336,7 @@ export class ItemAnimations<P extends number = number, M extends number = number
     targetContext: ItemContext<P, M, L, R, V>,
     animation: Animation<ItemMove<P, M, L>>
   ): Interpolation<Theme> {
-    const locator = originContext.locators[item.location.type]
+    const locator = getItemLocator(item, originContext)
     if (!locator) return
     const originDeps = locator.getFullPositionDependencies(item.location, originContext)
     if (originDeps === undefined || isEqual(originDeps, {})) return
@@ -344,12 +344,14 @@ export class ItemAnimations<P extends number = number, M extends number = number
     // may have re-indexed location.x/y/z after the move.
     const targetItem = targetContext.rules.game.items[originContext.type]?.[originContext.index]
     if (!targetItem || targetItem.quantity === 0) return
+    // The move can also change the locator that displays it
+    const targetLocator = getItemLocator(targetItem, targetContext)
     const targetDeps = locator.getFullPositionDependencies(item.location, targetContext)
     // Both dependency sets are computed from the item's *current* location, so they cannot see a location
     // strategy that re-indexed this very item (addItem/removeItem shifting its own x/y/z). Compare the
     // locations too: without it, an item shifted by a strategy would stay put for the whole animation and
     // only jump to its new slot once the move is applied.
-    if (isEqual(originDeps, targetDeps) && isEqual(targetItem.location, item.location)) return
+    if (locator === targetLocator && isEqual(originDeps, targetDeps) && isEqual(targetItem.location, item.location)) return
     const description = originContext.material[originContext.type]
     const originTransforms = toSingleRotation(transformItem(originContext))
     const targetTransforms = toSingleRotation(description?.getItemTransform(targetItem, targetContext) ?? [])

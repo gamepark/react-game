@@ -8,6 +8,7 @@ import { useFlatHistory } from '../../../hooks/useFlatHistory'
 import { gameContext } from '../../index'
 import { GameOverHistory } from './GameOverHistory'
 import { LazyLogItem } from './LazyLogItem'
+import { ScrollToBottomButton } from '../ScrollToBottomButton'
 import { SetupLogItem } from './SetupLogItem'
 import { SharedIntersectionContext, useSharedObserver } from './SharedIntersectionContext'
 import { StartGameHistory } from './StartGameHistory'
@@ -41,6 +42,7 @@ export const History: FC<HistoryProps> = (props) => {
     <ThemeProvider theme={theme => ({ ...theme, buttons: historyButtonCss })}>
       <SharedIntersectionContext.Provider value={sharedObserver}>
         <div css={scrollCss} ref={scrollRef} {...rest}>
+          <ScrollToBottomButton scrollRef={scrollRef} count={history.length}/>
           <div css={[scrollContentCss, isPortrait && portraitContentCss]}>
             <StartGameHistory/>
             {setupLogs.map((log, index) =>
