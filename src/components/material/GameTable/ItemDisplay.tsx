@@ -26,10 +26,12 @@ type ItemDisplayProps = MaterialComponentProps & {
   isFocused?: boolean
   onShortClick?: () => void
   onLongClick?: () => void
+  /** The item is being dragged: it is not a long press, even when the display was too slow to notice the move of the pointer in time */
+  isHeld?: boolean
 }
 
 export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
-  { type, index, displayIndex, item, dragTransform, animation, isFocused, onShortClick, onLongClick, highlight, playDown, ...props }: ItemDisplayProps, ref
+  { type, index, displayIndex, item, dragTransform, animation, isFocused, onShortClick, onLongClick, isHeld, highlight, playDown, ...props }: ItemDisplayProps, ref
 ) => {
   const context = useMaterialContextRef()
   const { focus, focusRef } = useFocusContext()
@@ -58,7 +60,7 @@ export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
   onShortClick = onShortClick ?? displayHelp
 
   const lastShortClick = useRef(new Date().getTime())
-  const listeners = useLongPress(() => onLongClick && onLongClick(), {
+  const listeners = useLongPress(() => !isHeld && onLongClick?.(), {
     detect: LongPressEventType.Pointer,
     cancelOnMovement: 5,
     threshold: 600,
