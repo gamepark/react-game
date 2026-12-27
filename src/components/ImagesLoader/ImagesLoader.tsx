@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Picture } from '../Picture'
+import { getNextRatio } from './getNextRatio'
 
 export type ImagesProgress = {
   /** How many images are loaded */
   loaded: number
   /** How many images there are to load */
   total: number
+  /** From 0 to 1, what to display: it never goes back, even when images are added on the way */
+  ratio: number
   /** How many images could not be loaded. They are not asked again until {@link retry} is called */
   failed: number
   /** Loads again the images that failed, and only them */
@@ -37,11 +40,22 @@ export const ImagesLoader = ({ images: allImages, onImagesLoad, onProgress }: Im
   }
   // Many images can arrive together: the progress is given once per frame at most
   const frame = useRef<number>(undefined)
+  const ratio = useRef({ value: 0, loaded: 0 })
+  // The images can change between the moment the progress is asked for and the frame that gives it
+  const latest = useRef({ total: 0, isComplete: false })
+  useEffect(() => {
+    latest.current = { total: images.length, isComplete: onImagesLoad !== undefined }
+  })
   const report = () => {
     if (!onProgress || frame.current !== undefined) return
     frame.current = requestAnimationFrame(() => {
       frame.current = undefined
-      onProgress({ loaded: loaded.current.size, total: images.length, failed: failed.current.size, retry })
+      const { total, isComplete } = latest.current
+      const { size } = loaded.current
+      // As long as there may be more images to come, there is always something left
+      const left = total - size + (isComplete ? 0 : 1)
+      ratio.current = { value: getNextRatio(ratio.current.value, size - ratio.current.loaded, left), loaded: size }
+      onProgress({ loaded: size, total, ratio: ratio.current.value, failed: failed.current.size, retry })
     })
   }
   useEffect(() => () => {
@@ -68,7 +82,10 @@ export const ImagesLoader = ({ images: allImages, onImagesLoad, onProgress }: Im
   const isWaited = onImagesLoad !== undefined
   useEffect(() => {
     if (!isWaited) return
-    const timeout = setTimeout(checkDone)
+    const timeout = setTimeout(() => {
+      report()
+      checkDone()
+    })
     return () => clearTimeout(timeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images, isWaited])
