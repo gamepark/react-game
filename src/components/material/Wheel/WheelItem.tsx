@@ -2,7 +2,7 @@ import { css, Interpolation, keyframes, Theme } from '@emotion/react'
 import { Animation } from '@gamepark/react-client'
 import { isMoveItemType, MoveItem } from '@gamepark/rules-api'
 import { FC } from 'react'
-import { backgroundCss, borderRadiusCss, shineEffect, sizeCss, transparencyShadowEffect } from '../../../css'
+import { backgroundCss, borderRadiusCss, getShineEffect, sizeCss, transparencyShadowEffect } from '../../../css'
 import { useAnimation, useMaterialContext } from '../../../hooks'
 import { ComponentSize } from '../ComponentDescription'
 import { MaterialContentProps } from '../MaterialDescription'
@@ -30,7 +30,7 @@ export const WheelItem: FC<WheelItemProps> = (props) => {
       sizeCss(size.width, size.height),
       wheelImage && [backgroundCss(wheelImage)],
       borderRadius && borderRadiusCss(borderRadius),
-      highlight ? shineEffect : (playDown && transparencyShadowEffect),
+      highlight ? getShineEffect(size) : (playDown && transparencyShadowEffect),
       wheelRotationCss(item?.location.rotation ?? 0, angles),
       !!animation && !!item && animateWheelCss(animation, angles)
     ]}>
@@ -41,7 +41,7 @@ export const WheelItem: FC<WheelItemProps> = (props) => {
       sizeCss(size.width, size.height),
       backgroundCss(image),
       borderRadius && borderRadiusCss(borderRadius),
-      highlight ? shineEffect : (playDown && transparencyShadowEffect)
+      highlight ? getShineEffect(size) : (playDown && transparencyShadowEffect)
     ]}/>}
   </>
 }
