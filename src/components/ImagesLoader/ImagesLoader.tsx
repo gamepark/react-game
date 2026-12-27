@@ -31,7 +31,19 @@ export const ImagesLoader = ({ images, onImagesLoad, onProgress }: ImagesLoaderP
     setAttempts((attempts) => ({ ...attempts, ...Object.fromEntries(indexes.map((index) => [index, (attempts[index] ?? 0) + 1])) }))
     report()
   }
-  const report = () => onProgress?.({ loaded: loaded.current.size, total: images.length, failed: failed.current.size, retry })
+  // Many images can arrive together: the progress is given once per frame at most
+  const frame = useRef<number>(undefined)
+  const report = () => {
+    if (!onProgress || frame.current !== undefined) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined
+      onProgress({ loaded: loaded.current.size, total: images.length, failed: failed.current.size, retry })
+    })
+  }
+  useEffect(() => () => {
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+    frame.current = undefined
+  }, [])
   const onLoad = (index: number) => {
     if (loaded.current.has(index)) return
     loaded.current.add(index)

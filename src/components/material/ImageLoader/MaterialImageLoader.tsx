@@ -1,10 +1,11 @@
-import { FC, useContext, useMemo } from 'react'
+import { FC, memo, useContext, useMemo } from 'react'
 import { gameContext } from '../../GameProvider'
 import { ImagesLoader, ImagesLoaderProps } from '../../ImagesLoader'
 
 type MaterialImageLoaderProps = Omit<ImagesLoaderProps, 'images'>;
 
-const MaterialImageLoader: FC<MaterialImageLoaderProps> = (props) => {
+/** Memoized: with stable callbacks, the progress it reports does not render all the images again */
+const MaterialImageLoader: FC<MaterialImageLoaderProps> = memo((props) => {
   const context = useContext(gameContext)
   const images = useMemo(() => {
     const images: string[] = []
@@ -18,7 +19,9 @@ const MaterialImageLoader: FC<MaterialImageLoaderProps> = (props) => {
   }, [context.material, context.locators])
 
   return <ImagesLoader images={images} {...props} />
-}
+})
+
+MaterialImageLoader.displayName = 'MaterialImageLoader'
 
 export {
   MaterialImageLoader
