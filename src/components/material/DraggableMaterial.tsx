@@ -28,6 +28,7 @@ import { ItemMenuWrapper } from './ItemMenuWrapper'
 import { MaterialComponentProps } from './MaterialComponent'
 import { isDroppedItem } from './utils/isDroppedItem'
 import { isPlacedOnItem } from './utils/isPlacedOnItem'
+import { useIsAnimating } from './utils/useIsAnimating'
 
 /**
  * Whether the item being dragged has a move of its own to the very place a "move at once" would take it, in
@@ -196,9 +197,7 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
     && `translate3d(${dragDeltaRef.current.x}px, ${dragDeltaRef.current.y}px, ${transform ? draggedItemLift : droppedItemLift}em)`
   const animation = animationProp
 
-  // Firefox bugs when the animation is immediately followed by the transition: we need to delay by 1 rerender putting back the transition
-  const [animating, setAnimating] = useState(!!animation)
-  useEffect(() => setAnimating(!!animation), [!animation])
+  const animating = useIsAnimating(!!animation)
 
   const onDragStart = useCallback(() => setParentTransform(undefined), [])
   const onDragMove = useCallback((event: DragMoveEvent) => isDraggingParent && setParentTransform(event.delta), [isDraggingParent])
