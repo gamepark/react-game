@@ -100,7 +100,7 @@ type DraggableMaterialInnerProps<M extends number = number> = DraggableMaterialP
 }
 
 const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialInnerProps>((
-  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
+  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, locator: _locator, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
 ) => {
   const context = useMaterialContextRef()
   const { material, rules } = context
