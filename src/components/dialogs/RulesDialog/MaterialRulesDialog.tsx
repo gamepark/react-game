@@ -25,8 +25,8 @@ export const MaterialRulesDialog: FC<RulesDialogProps> = (props: RulesDialogProp
   if (!helpDisplay) return null
   const back = game?.helpHistory?.length ? () => play(displayPreviousHelp(), { transient: true }) : undefined
 
-  const Window = helpDisplay.type === HelpDisplayType.Rules ? windows?.[helpDisplay.ruleId] : undefined
-  if (Window) return props.open ? <Window close={() => props.close?.()} back={back}/> : null
+  const RulesWindow = helpDisplay.type === HelpDisplayType.Rules ? windows?.[helpDisplay.ruleId] : undefined
+  if (RulesWindow) return props.open ? <RulesWindow close={() => props.close?.()} back={back}/> : null
 
   return (
     <RulesDialog back={back} {...props} css={inlineImg}>
