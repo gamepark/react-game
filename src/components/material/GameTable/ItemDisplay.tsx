@@ -75,6 +75,8 @@ export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
     filterEvents: event => !(event as MouseEvent).button // Ignore clicks on mouse buttons > 0
   })()
 
+  const flipped = useMemo(() => description.isFlippedOnTable(item, itemContext), [description, item, itemContext])
+
   const canHaveChildren = useMemo(() => Object.values(context.locators).some(locator => locator?.parentItemType === type), [context, type])
 
   /**
@@ -84,12 +86,12 @@ export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
    * what a spot printed on the front of a card has to be while the card shows its back.
    */
   const isOnFace = useMemo(() => {
-    const faceUp = description.isFlippedOnTable(item, itemContext) ? ParentFace.Back : ParentFace.Front
+    const faceUp = flipped ? ParentFace.Back : ParentFace.Front
     return (location: Location, face: ParentFace) => {
       const parentFace = context.locators[location.type]?.getParentFace(location, context) ?? ParentFace.Front
       return (parentFace === ParentFace.Up ? faceUp : parentFace) === face
     }
-  }, [context, description, item, itemContext])
+  }, [context, flipped])
 
   const faceContent = (face: ParentFace) => {
     const others = otherLocations.filter(({ location }) => isOnFace(location, face))
@@ -114,6 +116,7 @@ export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
                          displayIndex={displayIndex}
                          type={type} itemId={item.id}
                          highlight={highlight}
+                         flipped={animation ? undefined : flipped}
                          playDown={playDown ?? (focus?.highlight && !isFocused && !focusedLocations.length)}
                          backChildren={faceContent(ParentFace.Back)}
                          style={{ transform: transformStyle }}

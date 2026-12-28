@@ -1,12 +1,13 @@
 /** @jsxImportSource @emotion/react */
 import { faRotateRight } from '@fortawesome/free-solid-svg-icons/faRotateRight'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { availableValues, legalPlayerCounts, listOptions, optionValueKey, OptionsSpecV2, OptionValue } from '@gamepark/rules-api'
+import { legalPlayerCounts, listOptions, optionValueKey, OptionsSpecV2, OptionValue } from '@gamepark/rules-api'
 import { css } from '@emotion/react'
 import { FC, Fragment, useContext, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { gameContext } from '../../../GameProvider/GameContext'
 import { GameOption } from './DevToolsHub'
+import { selectableValues, withoutStaleChoices } from './newGameOptions'
 import {
   checkboxCss, checkLabelCss, goBtnCss, inlineRowCss, numberInputCss, optionsBoxCss, optionsToggleCss, seatGridCss, seatLabelCss, seatNameCss,
   seatsTitleCss, selectCss, stepBtnCss, toggleLabelCss, toggleRowCss, toolBtnCss, toolDescCss, toolIconCss, toolLabelCss, triStateCss
@@ -83,6 +84,12 @@ export const NewGameTool: FC<NewGameToolProps> = ({ exec, g, gameOptions }) => {
 
   const specOptions = useMemo(() => (optionsSpec ? listOptions(optionsSpec) : []), [optionsSpec])
 
+  /** The choices that still fit together: picking another expansion drops the scenario of the previous one. */
+  const chosenOptions = useMemo(
+    () => (optionsSpec ? withoutStaleChoices(optionsSpec, players, options) : options),
+    [optionsSpec, players, options]
+  )
+
   /** Only the concepts the spec declares, with the values still available at this table size. */
   const seatChoices = useMemo(() => {
     if (!optionsSpec) return []
@@ -124,7 +131,7 @@ export const NewGameTool: FC<NewGameToolProps> = ({ exec, g, gameOptions }) => {
    * untouched still starts a real game rather than an empty one.
    */
   const buildOptions = () => {
-    const chosen = Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined))
+    const chosen = Object.fromEntries(Object.entries(chosenOptions).filter(([, value]) => value !== undefined))
     const wishes = seats.some((seat) => Object.values(seat ?? {}).some((value) => value !== undefined))
     if (!Object.keys(chosen).length && !wishes) return players
     return { ...chosen, players: wishes ? Array.from({ length: players }, (_, index) => seats[index] ?? {}) : players }
@@ -157,14 +164,14 @@ export const NewGameTool: FC<NewGameToolProps> = ({ exec, g, gameOptions }) => {
         {specOptions.map(({ key, option }) => {
           const name = label(`option.${key}`, key)
           if (option.kind === 'boolean') {
-            return <TriStateToggle key={key} label={name} value={options[key]}
+            return <TriStateToggle key={key} label={name} value={chosenOptions[key]}
               onChange={value => setOptions(prev => ({ ...prev, [key]: value }))} />
           }
-          const values = availableValues(option, players, {})
+          const values = selectableValues(option, players, chosenOptions)
           if (option.kind === 'enum-set') {
             // A set is several values at once, so it is a row of checkboxes. The local API reads the
             // array as "these are in" and draws the rest.
-            const picked: OptionValue[] = options[key] ?? []
+            const picked: OptionValue[] = chosenOptions[key] ?? []
             return (
               <div key={key} css={toggleRowCss}>
                 <span css={toggleLabelCss}>{name}</span>
@@ -184,7 +191,7 @@ export const NewGameTool: FC<NewGameToolProps> = ({ exec, g, gameOptions }) => {
           return (
             <div key={key} css={toggleRowCss}>
               <span css={toggleLabelCss}>{name}</span>
-              <select value={options[key] ?? ''} aria-label={name} css={selectCss}
+              <select value={chosenOptions[key] ?? ''} aria-label={name} css={selectCss}
                 onChange={e => setOptions(prev => ({ ...prev, [key]: parse(e.target.value) }))}>
                 <option value="">—</option>
                 {values.map(value => (
