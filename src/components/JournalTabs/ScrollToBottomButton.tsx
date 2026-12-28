@@ -8,8 +8,11 @@ import { buttonResetCss } from '../../css'
 type ScrollToBottomButtonProps = {
   /** The list, held by its bottom: its scroll is 0 at the bottom, and negative above */
   scrollRef: RefObject<HTMLDivElement | null>
-  /** How many entries there are, to tell that some of them came below what the player reads */
-  count: number
+  /**
+   * The newest entry, or anything that changes when one comes: a new value tells that something came below what the player reads.
+   * Not the number of entries when older ones are loaded on the way up, like in the chat: they would be taken for new ones
+   */
+  latest?: string | number
 }
 
 /** In pixels. Closer than this, the player is at the bottom: they see the new entries come */
@@ -19,12 +22,12 @@ const bottomRoom = 60
  * Back to the last entries of the journal, for a player who went up to read the older ones. From there, the new entries are in sight as they come.
  * To be the first child of the list: it takes no room in it, and stays at the bottom of what is displayed.
  */
-export const ScrollToBottomButton: FC<ScrollToBottomButtonProps> = ({ scrollRef, count }) => {
+export const ScrollToBottomButton: FC<ScrollToBottomButtonProps> = ({ scrollRef, latest }) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
   const [isAway, setAway] = useState(false)
-  const seen = useRef(count)
-  if (!isAway) seen.current = count
+  const seen = useRef(latest)
+  if (!isAway) seen.current = latest
 
   useEffect(() => {
     const list = scrollRef.current
@@ -38,7 +41,7 @@ export const ScrollToBottomButton: FC<ScrollToBottomButtonProps> = ({ scrollRef,
   useLayoutEffect(() => {
     if (!isAway) scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count])
+  }, [latest])
 
   if (!isAway) return null
   const label = t('journal.bottom', { defaultValue: 'Back to the latest' })
@@ -48,7 +51,7 @@ export const ScrollToBottomButton: FC<ScrollToBottomButtonProps> = ({ scrollRef,
     <div css={stickyCss}>
       <button css={[buttonResetCss, bottomButtonCss, theme.journal?.bottomButton]} aria-label={label} title={label} onClick={scrollToBottom}>
         <FontAwesomeIcon icon={faAnglesDown}/>
-        {count > seen.current && <span css={newCss}/>}
+        {latest !== seen.current && <span css={newCss}/>}
       </button>
     </div>
   )
