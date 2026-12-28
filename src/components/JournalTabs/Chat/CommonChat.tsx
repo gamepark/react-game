@@ -32,7 +32,8 @@ export function CommonChat(props: CommonChatProps) {
   return (
     <>
       <div ref={scrollRef} id="chat" css={scrollCss} {...rest}>
-        <ScrollToBottomButton scrollRef={scrollRef} count={messages.length}/>
+        {/* The newest message is the first one: the older ones are loaded at the end */}
+        <ScrollToBottomButton scrollRef={scrollRef} latest={messages[0]?.id}/>
         <InfiniteScroll dataLength={messages.length}
                         next={fetchMore}
                         css={[scrollContentCss, isPortrait && portraitContentCss]}

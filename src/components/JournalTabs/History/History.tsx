@@ -42,7 +42,7 @@ export const History: FC<HistoryProps> = (props) => {
     <ThemeProvider theme={theme => ({ ...theme, buttons: historyButtonCss })}>
       <SharedIntersectionContext.Provider value={sharedObserver}>
         <div css={scrollCss} ref={scrollRef} {...rest}>
-          <ScrollToBottomButton scrollRef={scrollRef} count={history.length}/>
+          <ScrollToBottomButton scrollRef={scrollRef} latest={history.length}/>
           <div css={[scrollContentCss, isPortrait && portraitContentCss]}>
             <StartGameHistory/>
             {setupLogs.map((log, index) =>

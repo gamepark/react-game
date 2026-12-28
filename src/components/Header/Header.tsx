@@ -1,7 +1,7 @@
 import { css, Interpolation, Theme, ThemeProvider, useTheme } from '@emotion/react'
 import { HTMLAttributes } from 'react'
-import { useOpponentWithMaxTime, useRules, useUndo } from '../../hooks'
 import { useIsPortrait } from '../../hooks/useScreen'
+import { useMenuPopButtons } from '../menus/Menu/useMenuPopButtons'
 
 export type HeaderProps = {
   buttonsCss?: Interpolation<Theme>
@@ -40,10 +40,7 @@ export const Header = ({ buttonsCss, children, ...props }: HeaderProps) => {
 /** The text is centered on the screen, and moves to the left when a button comes out beside the menu */
 const PortraitHeaderBar = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => {
   const theme = useTheme()
-  const [, canUndo] = useUndo()
-  const canEject = useOpponentWithMaxTime(0) !== undefined
-  const gameOver = useRules()?.isOver()
-  const hasPopButton = canUndo() || canEject || gameOver
+  const { hasPopButton } = useMenuPopButtons()
   return (
     <div css={[headerStyle, portraitHeaderStyle, hasPopButton && besidePopButtonStyle, theme.header?.bar]} {...props}>
       <h1 css={[titleStyle, portraitTitleStyle]}>{children}</h1>
