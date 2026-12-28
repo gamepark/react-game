@@ -6,10 +6,11 @@ import { isSameLocationArea, MaterialHelpDisplay, MaterialMoveBuilder, MaterialR
 import { FC, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useKeyDown, useMaterialContext, useMaterialDescription, usePlay, useRules } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { useLocators } from '../../../hooks/useLocators'
 import { ItemContext, Locator, SortFunction } from '../../../locators'
 import { useDialogBackdrop } from '../Dialog'
-import { helpDialogContentCss } from './RulesHelpDialogContent'
+import { helpDialogContentCss, portraitHelpContentCss, portraitHelpCss } from './RulesHelpDialogContent'
 import displayHelp = MaterialMoveBuilder.displayHelp
 import displayMaterialHelp = MaterialMoveBuilder.displayMaterialHelp
 
@@ -61,6 +62,7 @@ export const MaterialRulesDialogContent = <P extends number = number, M extends 
 ) => {
   const play = usePlay()
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const context = useMaterialContext<P, M, L>()
   const description = useMaterialDescription<P, M, L>(helpDisplay.itemType)
   const itemContext: ItemContext<P, M, L> = { ...context, type: helpDisplay.itemType, index: helpDisplay.itemIndex!, displayIndex: helpDisplay.displayIndex! }
@@ -74,10 +76,10 @@ export const MaterialRulesDialogContent = <P extends number = number, M extends 
   const onPrevious = previous ? () => play(previous, { transient: true }) : undefined
   const onNext = next ? () => play(next, { transient: true }) : undefined
   if (hasNavigation && Navigation) {
-    return <div css={navigationWrapper}>
-      <div css={[flex, navigationContent, theme.dialog.helpLayout]}>
+    return <div css={[navigationWrapper, isPortrait && portraitNavigationWrapper]}>
+      <div css={[flex, navigationContent, isPortrait && portraitHelpCss, theme.dialog.helpLayout]}>
         <description.helpDisplay item={item} itemType={helpDisplay.itemType} itemIndex={helpDisplay.itemIndex} displayIndex={helpDisplay.displayIndex} closeDialog={closeDialog}/>
-        <div css={[helpDialogContentCss, theme.dialog.content]}>
+        <div css={[helpDialogContentCss, isPortrait && portraitHelpContentCss, theme.dialog.content]}>
           {description.help && <description.help {...helpDisplay} closeDialog={closeDialog}/>}
         </div>
       </div>
@@ -88,9 +90,9 @@ export const MaterialRulesDialogContent = <P extends number = number, M extends 
   const backdrop = useDialogBackdrop()
 
   return <>
-    <div css={[flex, hasNavigation && fullSize, theme.dialog.helpLayout]}>
+    <div css={[flex, hasNavigation && fullSize, isPortrait && portraitHelpCss, theme.dialog.helpLayout]}>
       <description.helpDisplay item={item} itemType={helpDisplay.itemType} itemIndex={helpDisplay.itemIndex} displayIndex={helpDisplay.displayIndex} closeDialog={closeDialog}/>
-      <div css={[helpDialogContentCss, theme.dialog.content]}>
+      <div css={[helpDialogContentCss, isPortrait && portraitHelpContentCss, theme.dialog.content]}>
         {description.help && <description.help {...helpDisplay} closeDialog={closeDialog}/>}
       </div>
     </div>
@@ -186,6 +188,13 @@ const navigationWrapper = css`
   max-height: 85dvh;
   width: 80vw;
   width: 80dvw;
+`
+
+const portraitNavigationWrapper = css`
+  max-height: 94vh;
+  max-height: 94dvh;
+  width: 90vw;
+  width: 90dvw;
 `
 
 const navigationContent = css`

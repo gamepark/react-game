@@ -1,6 +1,7 @@
 import { css, Interpolation, Theme } from '@emotion/react'
 import { FC, HTMLAttributes, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useIsPortrait } from '../../hooks/useScreen'
 
 export enum SpeechBubbleDirection {
   TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
@@ -25,7 +26,11 @@ export const SpeechBubble: FC<SpeechBubbleProps> = ({ children, direction, paren
     const anchor = ref.current?.parentElement
     if (anchor) setAutoDirection(getSpeechBubbleDirection(anchor))
   }, [direction, children])
-  const speechBubble = <p ref={ref} css={[speechBubbleCss, getDirectionStyle(direction ?? autoDirection), css]} {...props}>{children}</p>
+  const isPortrait = useIsPortrait()
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.style.translate = isPortrait ? getShiftInScreen(ref.current) : ''
+  }, [isPortrait, direction, autoDirection, children])
+  const speechBubble = <p ref={ref} css={[speechBubbleCss, getDirectionStyle(direction ?? autoDirection), isPortrait && portraitBubbleCss, css]} {...props}>{children}</p>
   if (parent) {
     const parentElement = document.getElementById(parent)
     if (parentElement) {
@@ -51,6 +56,21 @@ export const getSpeechBubbleDirection = (anchor: Element): SpeechBubbleDirection
     return isTop ? SpeechBubbleDirection.TOP_RIGHT : SpeechBubbleDirection.BOTTOM_RIGHT
   }
 }
+
+/** On a vertical screen there is seldom room beside the avatar: the bubble slides just enough to be read whole */
+const getShiftInScreen = (bubble: HTMLElement) => {
+  bubble.style.translate = ''
+  const { left, right, width } = bubble.getBoundingClientRect()
+  const screenWidth = document.documentElement.clientWidth
+  const margin = 4
+  const shift = left < margin ? margin - left : right > screenWidth - margin ? screenWidth - margin - right : 0
+  // The table can be zoomed: the shift is given in the pixels of the bubble
+  return shift ? `${shift * bubble.offsetWidth / width}px` : ''
+}
+
+const portraitBubbleCss = css`
+  max-width: min(15em, 60vw);
+`
 
 const speechBubbleCss = css`
   position: absolute;

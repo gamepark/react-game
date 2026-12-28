@@ -12,14 +12,18 @@ import {
   XYCoordinates
 } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
+import { mergeRefs } from 'react-merge-refs'
 import React, { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { grabbingCursor, grabCursor } from '../../css'
 import { CanUndo, UndoFunction, useDraggedItem } from '../../hooks'
 import { useMaterialContextRef, usePlay } from '../../hooks'
 import { getLocationOriginCss, ItemContext } from '../../locators'
 import { combineEventListeners, findIfUnique } from '../../utilities'
+import { isPortraitGame } from '../GameProvider/screen/screen'
 import { useScale } from './GameTable'
+import { useGameTableContext } from './GameTable/GameTableContext'
 import { ItemDisplay } from './GameTable/ItemDisplay'
+import { isHeldItemDragged } from './GameTable/ItemSensor'
 import { ItemMenuWrapper } from './ItemMenuWrapper'
 import { MaterialComponentProps } from './MaterialComponent'
 import { isDroppedItem } from './utils/isDroppedItem'
@@ -50,6 +54,7 @@ export type DraggableMaterialProps<M extends number = number> = {
   isFocused?: boolean
   item: MaterialItem
   disabled: boolean
+  isHeldToDrag?: boolean
   positionDeps: unknown
   legalMoves: MaterialMove[]
   animation?: Interpolation<Theme>
@@ -64,6 +69,7 @@ function arePropsEqual(prev: DraggableMaterialProps, next: DraggableMaterialProp
   if (!isEqual(prev.positionDeps, next.positionDeps)) return false
   if (!isEqual(prev.item, next.item)) return false
   if (prev.disabled !== next.disabled) return false
+  if (prev.isHeldToDrag !== next.isHeldToDrag) return false
   if (!isEqual(prev.boundaries, next.boundaries)) return false
   if (prev.isFocused !== next.isFocused) return false
   if (prev.legalMoves !== next.legalMoves) return false
@@ -97,7 +103,7 @@ type DraggableMaterialInnerProps<M extends number = number> = DraggableMaterialP
 }
 
 const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialInnerProps>((
-  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
+  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, isHeldToDrag, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
 ) => {
   const context = useMaterialContextRef()
   const { material, rules } = context
@@ -198,15 +204,41 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
   const onDragMove = useCallback((event: DragMoveEvent) => isDraggingParent && setParentTransform(event.delta), [isDraggingParent])
   useDndMonitor({ onDragStart, onDragMove })
 
+  // When the player turns their phone, everything takes its new place at once instead of sliding across the screen
+  const { screen } = context
+  const shownScreen = useRef(screen)
+  const isTurned = shownScreen.current !== screen
+  useEffect(() => {
+    shownScreen.current = screen
+  }, [screen])
+
+  // Two fingers zoom the page from anywhere, also from an item that one finger drags. Only for the games that play in portrait
+  const { zoom: hasTableZoom } = useGameTableContext()
+  const canPinchPage = isPortraitGame() && !hasTableZoom
+
+  // A finger that slides on an item to hold scrolls what is under it. Once the item is taken, only this listener can keep the browser
+  // from scrolling. It is there before the finger comes: Safari ignores the ones added during the gesture
+  const itemRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = itemRef.current
+    if (!isHeldToDrag || !element) return
+    const onTouchMove = (event: TouchEvent) => {
+      if (isHeldItemDragged() && event.cancelable) event.preventDefault()
+    }
+    element.addEventListener('touchmove', onTouchMove, { passive: false })
+    return () => element.removeEventListener('touchmove', onTouchMove)
+  }, [isHeldToDrag])
+  const refs = useMemo(() => mergeRefs([ref, itemRef]), [ref])
+
   const locationOriginCss = getLocationOriginCss(boundaries, locator?.getLocationOrigin(item.location, itemContext))
 
   return <>
-    <ItemDisplay ref={ref} type={type} index={index} displayIndex={displayIndex} item={item}
+    <ItemDisplay ref={refs} type={type} index={index} displayIndex={displayIndex} item={item}
                  isFocused={isFocused}
                  css={[
                    locationOriginCss,
-                   !applyTransform && !animating && transformTransition,
-                   !disabled && noTouchAction,
+                   !applyTransform && !animating && !isTurned && transformTransition,
+                   !disabled && getTouchAction(canPinchPage, isHeldToDrag),
                    !disabled && (transform ? grabbingCursor : grabCursor),
                    animationWrapperCss
                  ]}
@@ -238,6 +270,22 @@ const animationWrapperCss = css`
 const noTouchAction = css`
   touch-action: none;
 `
+
+const pinchTouchAction = css`
+  touch-action: pinch-zoom;
+`
+
+const panTouchAction = css`
+  touch-action: pan-x pan-y;
+`
+
+const panAndPinchTouchAction = css`
+  touch-action: pan-x pan-y pinch-zoom;
+`
+
+const getTouchAction = (canPinchPage: boolean, isHeldToDrag?: boolean) => isHeldToDrag
+  ? canPinchPage ? panAndPinchTouchAction : panTouchAction
+  : canPinchPage ? pinchTouchAction : noTouchAction
 
 const transformTransition = css`
   > * {

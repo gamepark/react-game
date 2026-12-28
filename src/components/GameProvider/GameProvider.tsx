@@ -12,9 +12,12 @@ import { DefaultMaterialGameSounds } from '../material'
 import { isMaterialTutorial } from '../tutorial'
 import { wrapRulesWithTutorial } from '../tutorial/TutorialRulesWrapper'
 import { ConnectionStatusReporter } from './ConnectionStatusReporter'
-import { GameContext, gameContext } from './GameContext'
+import { GameContext } from './GameContext'
 import { GameErrorBoundary } from './GameErrorBoundary'
+import { getGameOrientation, setGameOrientation } from './screen/screen'
+import { ScreenProvider } from './screen/ScreenProvider'
 import { SoundsMutedSync } from './SoundsMutedSync'
+import { translateMaterial } from './translateMaterial'
 import { TutorialProgressReporter } from './TutorialProgressReporter'
 
 const query = new URLSearchParams(window.location.search)
@@ -40,18 +43,18 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
     }
   }, [props.tutorial, props.Rules])
 
+  setGameOrientation(getGameOrientation(props))
+
   if (leavingForPlatform) return null
 
-  if (props.material && materialI18n && locale in materialI18n) {
-    merge(props.material, materialI18n[locale])
-  }
+  translateMaterial(props.material, materialI18n?.[locale], props.portrait?.material, props.portrait?.materialI18n?.[locale])
   // Mounted inside the game provider, never above it: both providers are what supply the redux store, and the
   // sounds read the game state through it. Built once here rather than written into each branch, so the two
   // cannot drift apart.
   const content = <>{children}<DefaultMaterialGameSounds/><SoundsMutedSync/></>
   return (
     <GameErrorBoundary>
-      <gameContext.Provider value={props as GameContext}>
+      <ScreenProvider context={props as GameContext}>
         <ThemeProvider theme={merge(defaultTheme, theme) as Theme}>
           <Global styles={[normalize, globalCss]}/>
           <TRPCProvider>
@@ -61,7 +64,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
             }
           </TRPCProvider>
         </ThemeProvider>
-      </gameContext.Provider>
+      </ScreenProvider>
     </GameErrorBoundary>
   )
 }

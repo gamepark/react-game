@@ -1,5 +1,7 @@
 import { css, Interpolation, Theme, ThemeProvider, useTheme } from '@emotion/react'
 import { HTMLAttributes } from 'react'
+import { useIsPortrait } from '../../hooks/useScreen'
+import { useMenuPopButtons } from '../menus/Menu/useMenuPopButtons'
 
 export type HeaderProps = {
   buttonsCss?: Interpolation<Theme>
@@ -7,6 +9,7 @@ export type HeaderProps = {
 
 export const Header = ({ buttonsCss, children, ...props }: HeaderProps) => {
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   // Layered button styling for the header bar. Always start with the
   // built-in structural base (padding, bold) AND the default header
   // colours, then stack the game's overrides so they only need to
@@ -26,10 +29,22 @@ export const Header = ({ buttonsCss, children, ...props }: HeaderProps) => {
   ]
   return (
     <ThemeProvider theme={t => ({ ...t, buttons: resolvedButtonsCss })}>
-      <div css={[headerStyle, theme.header?.bar]} {...props}>
-        <h1 css={titleStyle}>{children}</h1>
-      </div>
+      {isPortrait
+        ? <PortraitHeaderBar {...props}>{children}</PortraitHeaderBar>
+        : <div css={[headerStyle, theme.header?.bar]} {...props}><h1 css={titleStyle}>{children}</h1></div>
+      }
     </ThemeProvider>
+  )
+}
+
+/** The text is centered on the screen, and moves to the left when a button comes out beside the menu */
+const PortraitHeaderBar = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => {
+  const theme = useTheme()
+  const { hasPopButton } = useMenuPopButtons()
+  return (
+    <div css={[headerStyle, portraitHeaderStyle, hasPopButton && besidePopButtonStyle, theme.header?.bar]} {...props}>
+      <h1 css={[titleStyle, portraitTitleStyle]}>{children}</h1>
+    </div>
   )
 }
 
@@ -57,6 +72,30 @@ const titleStyle = css`
     position: relative;
     top: 0.1em;
   }
+`
+
+/**
+ * The whole sentence, on several lines, between the button of the journal and the one of the menu
+ */
+const portraitHeaderStyle = css`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(7em / var(--gp-scale));
+  padding: 0 8.5em;
+`
+
+const besidePopButtonStyle = css`
+  padding-right: 15.7em;
+`
+
+const portraitTitleStyle = css`
+  margin: 0;
+  max-height: 100%;
+  font-size: min(3.6vw, 3em);
+  line-height: 1.15;
+  text-wrap: balance;
+  white-space: normal;
 `
 
 // Structural base — applied to every header button regardless of the
