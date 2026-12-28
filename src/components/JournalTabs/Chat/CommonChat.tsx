@@ -2,6 +2,7 @@ import { css } from '@emotion/react'
 import { MutableRefObject, ReactElement, ReactNode, useEffect, useRef } from 'react'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import { useIsPortrait } from '../../../hooks/useScreen'
+import { ScrollToBottomButton } from '../ScrollToBottomButton'
 import { ChatMessage } from './ChatMessage'
 
 type CommonChatProps = {
@@ -31,6 +32,8 @@ export function CommonChat(props: CommonChatProps) {
   return (
     <>
       <div ref={scrollRef} id="chat" css={scrollCss} {...rest}>
+        {/* The newest message is the first one: the older ones are loaded at the end */}
+        <ScrollToBottomButton scrollRef={scrollRef} latest={messages[0]?.id}/>
         <InfiniteScroll dataLength={messages.length}
                         next={fetchMore}
                         css={[scrollContentCss, isPortrait && portraitContentCss]}
