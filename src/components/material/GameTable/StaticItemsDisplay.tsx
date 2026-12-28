@@ -1,4 +1,4 @@
-import { Interpolation, Theme } from '@emotion/react'
+import { css, Interpolation, Theme } from '@emotion/react'
 import { GridBoundaries, MaterialItem, MaterialMove } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
 import { memo, useRef } from 'react'
@@ -7,6 +7,7 @@ import { getItemLocator, getLocationOriginCss } from '../../../locators'
 import { Screen } from '../../GameProvider'
 import { ItemMenuWrapper } from '../ItemMenuWrapper'
 import { MaterialDescription } from '../MaterialDescription'
+import { layoutTransition } from '../../view/ViewTransition'
 import { StaticItem, useFocusContext } from './focus'
 import { ItemDisplay } from './ItemDisplay'
 
@@ -38,10 +39,13 @@ const StaticItemsTypeDisplay = ({ description, ...props }: StaticItemsTypeDispla
   const gameOver = context.rules?.isOver() ?? false
   return <MaterialContextRefContext.Provider value={contextRef}>
     {description.getStaticItems(context).map((item, index) => {
-      return [...Array(item.quantity ?? 1)].map((_, displayIndex) =>
-        <StaticItemDisplay key={`${index}_${displayIndex}`} description={description} index={index} displayIndex={displayIndex} item={item}
-                           legalMoves={legalMoves} gameOver={gameOver} screen={context.screen} {...props}/>
-      )
+      return [...Array(item.quantity ?? 1)].map((_, displayIndex) => {
+        // Like the dynamic items: a static item can be somewhere else when the table shows another view
+        const rawPositionDeps = getItemLocator(item, { ...context, type: props.type, index, displayIndex })?.getFullPositionDependencies(item.location, context)
+        const positionDeps = rawPositionDeps === undefined ? undefined : [rawPositionDeps, context.rules?.game.view]
+        return <StaticItemDisplay key={`${index}_${displayIndex}`} description={description} index={index} displayIndex={displayIndex} item={item}
+                           legalMoves={legalMoves} gameOver={gameOver} screen={context.screen} positionDeps={positionDeps} {...props}/>
+      })
     })}
   </MaterialContextRefContext.Provider>
 }
@@ -54,9 +58,10 @@ type StaticItemDisplayProps = StaticItemsTypeDisplayProps & {
   legalMoves: MaterialMove[]
   gameOver: boolean
   screen?: Screen
+  positionDeps: unknown
 }
 
-const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, screen, ...props }: StaticItemDisplayProps) => {
+const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, screen, positionDeps, ...props }: StaticItemDisplayProps) => {
   const context = useMaterialContextRef()
   const { focus } = useFocusContext()
   const isFocused = focus && getStaticItemsOfType(focus.staticItems, type).some(focusedItem => isEqual(focusedItem, item))
@@ -67,12 +72,19 @@ const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, b
   return <>
     <ItemDisplay type={type} index={index} displayIndex={displayIndex} item={item}
                  isFocused={isFocused} highlight={description.highlight(item, itemContext)}
-                 css={locationOriginCss}
+                 css={[transitionCss, locationOriginCss]}
                  {...props}/>
     {menu && <ItemMenuWrapper item={item} itemContext={itemContext} description={description} css={locationOriginCss} {...props}>{menu}</ItemMenuWrapper>}
   </>
 }
 StaticItemDisplayBase.displayName = 'StaticItemDisplay'
+
+/** In a game with several views, a static item moves with the other pieces, see useViewTransition. Otherwise, it has no transition. */
+const transitionCss = css`
+  > * {
+    transition: ${layoutTransition(['transform'], '0s')};
+  }
+`
 
 const StaticItemDisplay = memo(StaticItemDisplayBase, (prev, next) => {
   if (prev.type !== next.type || prev.index !== next.index || prev.displayIndex !== next.displayIndex) return false
@@ -81,6 +93,7 @@ const StaticItemDisplay = memo(StaticItemDisplayBase, (prev, next) => {
   if (prev.legalMoves !== next.legalMoves) return false
   if (prev.gameOver !== next.gameOver) return false
   if (prev.screen !== next.screen) return false
+  if (!isEqual(prev.positionDeps, next.positionDeps)) return false
   return true
 })
 
