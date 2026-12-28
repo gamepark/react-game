@@ -5,6 +5,7 @@ import {
   isMoveItem,
   isMoveItemsAtOnce,
   Location,
+  MaterialGame,
   MaterialMove,
   MaterialMoveBuilder,
   MoveItem,
@@ -78,7 +79,7 @@ export class LocationDescription<P extends number = number, M extends number = n
     return this.helpImage ?? this.getImage(location, context)
   }
 
-  getImages(): string[] {
+  getImages(_game?: MaterialGame): string[] {
     const images: string[] = []
     if (this.image) images.push(this.image)
     if (this.images) images.push(...Object.values(this.images) as string[])
