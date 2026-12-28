@@ -4,7 +4,7 @@ import { faForward } from '@fortawesome/free-solid-svg-icons/faForward'
 import { faForwardFast } from '@fortawesome/free-solid-svg-icons/faForwardFast'
 import { faPlay } from '@fortawesome/free-solid-svg-icons/faPlay'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { playTutorialMoves, useGameDispatch } from '@gamepark/react-client'
+import { isActionToAnimate, playTutorialMoves, useGameDispatch, useGameSelector } from '@gamepark/react-client'
 import { isCloseTutorialPopup, isSetTutorialStep, SetTutorialStep } from '@gamepark/rules-api'
 import { maxBy, minBy } from 'es-toolkit'
 import { TFunction } from 'i18next'
@@ -42,8 +42,12 @@ export const MaterialTutorialDisplay = () => {
 
   const { setFocus } = useFocusContext()
 
+  // The player can play the move of the step without closing its popup first: it closes at once, not when everything the move causes is over
+  const isPlaying = useGameSelector((state) => state.actions?.some((action) => action.playerId === game.players[0] && (action.animation !== undefined || isActionToAnimate(action)))) ?? false
+  const isClosed = !!game.tutorial?.popupClosed || (isPlaying && tutorialStep?.move !== undefined)
+
   useEffect(() => {
-    if (game && !game.tutorial?.popupClosed) {
+    if (game && !isClosed) {
       if (tutorialStep?.focus) {
         setFocus({ materials: [], staticItems: [], locations: [], highlight: true, ...tutorialStep.focus(game, context) })
       } else {
@@ -54,7 +58,7 @@ export const MaterialTutorialDisplay = () => {
     } else {
       setFocus(undefined, false)
     }
-  }, [tutorialStep, game?.tutorial?.popupClosed])
+  }, [tutorialStep, isClosed])
 
   const theme = useTheme()
   const isPortrait = useIsPortrait()
@@ -69,7 +73,7 @@ export const MaterialTutorialDisplay = () => {
   if (process.env.NODE_ENV !== 'production') collectTransKeys(text, textKeys)
 
   return (
-    <Dialog open={popup !== undefined && !game?.tutorial?.popupClosed}
+    <Dialog open={popup !== undefined && !isClosed}
             css={[
               tutorialDialogCss,
               position && transformCss(`translate(${position.x ?? 0}em, ${position.y ?? 0}em)`),
