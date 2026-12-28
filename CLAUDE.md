@@ -134,7 +134,7 @@ Always maintain these type parameters when extending classes or using hooks.
 
 - Uses `@emotion/react` for CSS-in-JS
 - TypeScript config: `jsxImportSource: "@emotion/react"`
-- Styling utilities in `src/css/`: `backgroundCss`, `buttonCss`, `cursorCss`, `shadowEffect`, `shineEffect`
+- Styling utilities in `src/css/`: `backgroundCss`, `buttonCss`, `cursorCss`, `shadowEffect`, `shineEffect`, `getShineEffect` (same look, 4 times lighter, when the size is known)
 - Theme interface: `GameTheme` with RootTheme, DialogTheme, DropAreaTheme, BackgroundTheme
 
 ### Internationalization

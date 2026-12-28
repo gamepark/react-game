@@ -1,7 +1,7 @@
 import { css, Interpolation, Theme } from '@emotion/react'
 import { MaterialItem } from '@gamepark/rules-api'
 import { range } from 'es-toolkit'
-import { backgroundCss, borderRadiusCss, shadowEffect, shineEffect, transformCss } from '../../../css'
+import { backgroundCss, borderRadiusCss, getShineEffect, shadowEffect, transformCss } from '../../../css'
 import { ItemContext } from '../../../locators'
 import { MaterialContentProps } from '../MaterialDescription'
 import { MobileMaterialDescription } from '../MobileMaterialDescription'
@@ -49,7 +49,7 @@ export abstract class CubicDiceDescription<P extends number = number, M extends 
             height: ${this.width}em;
           `,
           backgroundCss(images[index]),
-          highlight ? shineEffect : playDown && shadowEffect,
+          highlight ? getShineEffect({ width: this.width, height: this.width }) : playDown && shadowEffect,
           borderRadiusCss(this.borderRadius),
           this.getSideTransform(index)
         ]}/>

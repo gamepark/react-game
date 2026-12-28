@@ -2,7 +2,7 @@ import { css, keyframes, Theme } from '@emotion/react'
 import { MaterialMove } from '@gamepark/rules-api'
 import { forwardRef, MouseEvent, useMemo, useRef, useState } from 'react'
 import { LongPressCallbackReason, LongPressEventType, useLongPress } from 'use-long-press'
-import { shineEffect } from '../../../css'
+import { getShineEffect } from '../../../css'
 import { useMaterialContext, usePlay } from '../../../hooks'
 import { combineEventListeners } from '../../../utilities'
 import { LocationDisplay, LocationDisplayProps } from './LocationDisplay'
@@ -56,7 +56,7 @@ export const LocationComponent = forwardRef<HTMLDivElement, LocationComponentPro
                      css={[
                        (onShortClick || onLongClick) ? hoverHighlight : noPointerEvents,
                        onLongClick && clicking && clickingAnimation,
-                       highlight && shineEffect
+                       highlight && getShineEffect(description.getLocationSize(location, context))
                      ]}
                      {...props} {...combineEventListeners(listeners, props)}/>
   )

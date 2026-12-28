@@ -1,6 +1,6 @@
 import { css, Interpolation, Theme } from '@emotion/react'
 import { HiddenMaterialRules, HidingSecretsStrategy, MaterialItem } from '@gamepark/rules-api'
-import { backgroundCss, borderRadiusCss, maskedShineEffect, playDownCss, shadowCss, shineEffect, ShineMask, sizeCss, transformCss } from '../../../css'
+import { backgroundCss, borderRadiusCss, getShineEffect, maskedShineEffect, playDownCss, shadowCss, ShineMask, sizeCss, transformCss } from '../../../css'
 import { getItemLocator, ItemContext, MaterialContext } from '../../../locators'
 import { mirrorTransforms } from '../animations'
 import { MaterialContentProps } from '../MaterialDescription'
@@ -198,7 +198,8 @@ export abstract class FlatMaterialDescription<P extends number = number, M exten
    * @param image Image of the face: the front image for the front face, the back image for the back face
    */
   getHighlightCss(itemId: ItemId, image?: string): Interpolation<Theme> {
-    return image && this.hasTransparency(itemId) ? maskedShineEffect(image) : shineEffect
+    const size = this.getSize(itemId)
+    return image && this.hasTransparency(itemId) ? maskedShineEffect(image, size) : getShineEffect(size)
   }
 
   getFrontExtraCss(_itemId: ItemId): Interpolation<Theme> {
