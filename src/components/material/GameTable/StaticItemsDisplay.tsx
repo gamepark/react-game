@@ -53,7 +53,7 @@ type StaticItemDisplayProps = StaticItemsTypeDisplayProps & {
   boundaries: GridBoundaries
   legalMoves: MaterialMove[]
   gameOver: boolean
-  screen: Screen
+  screen?: Screen
 }
 
 const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, screen, ...props }: StaticItemDisplayProps) => {
