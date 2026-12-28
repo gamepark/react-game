@@ -230,15 +230,14 @@ export class Locator<P extends number = number, M extends number = number, L ext
   protected placeItemOnParent(item: MaterialItem<P, L>, context: ItemContext<P, M, L, R, V>): string[] {
     const parentItem = this.getParentItem(item.location, context)
     if (this.parentItemType === undefined || !parentItem) return []
-    const parentContext = { ...context, type: this.parentItemType, displayIndex: 0 }
+    // The context of the parent itself: a static parent is the only static item of its type
+    const parentContext = { ...context, type: this.parentItemType, index: item.location.parent ?? 0, displayIndex: 0 }
     const parentMaterial = context.material[this.parentItemType]
     const transform: string[] = []
     // Rendered inside the face of its parent (see ItemContext.relativeToParent): the parent is already placed, and the face already turned
     if (!context.relativeToParent) {
       const locator = this.getParentLocator(parentItem, item.location, context)
-      // The usual locators receive the index of the item, as they always did. The one that is chosen for the parent needs to know which item it is
-      const isChosen = locator !== context.locators[parentItem.location.type]
-      transform.push(...locator?.placeItem(parentItem, isChosen ? { ...parentContext, index: item.location.parent! } : parentContext) ?? [])
+      transform.push(...locator?.placeItem(parentItem, parentContext) ?? [])
     }
     const face = this.getItemParentFace(item, context)
     if (face !== ParentFace.Up && !context.relativeToParent) {
