@@ -591,7 +591,7 @@ export type ItemLocatorRecord<P extends number = number, M extends number = numb
 
 /**
  * Data structure for the context of a game displayed.
- * @property screen The screen the game is laid out for: vertical or horizontal.
+ * @property screen The screen the game is laid out for: vertical or horizontal. Always given by the library; absent from a context built by hand, which is then read as landscape.
  * @property rules The rules of the game with current game state.
  * @property material The record of the material descriptions to display the items.
  * @property locators The record of the locators to place the items.
@@ -602,7 +602,7 @@ export type MaterialContext<P extends number = number, M extends number = number
   material: Partial<MaterialDescriptionRecord<P, M, L, R, V>>
   locators: Partial<ItemLocatorRecord<P, M, L, R, V>>
   player?: P
-  screen: Screen
+  screen?: Screen
 }
 
 /**
