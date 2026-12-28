@@ -3,10 +3,8 @@ import { faChessPawn } from '@fortawesome/free-solid-svg-icons/faChessPawn'
 import { faTimes } from '@fortawesome/free-solid-svg-icons/faTimes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { GameMode, PLATFORM_URI, useGameSelector } from '@gamepark/react-client'
-import fscreen from 'fscreen'
 import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useRules } from '../../../hooks'
 import { useIsPortrait } from '../../../hooks/useScreen'
 import { useWatchGameInProgress } from '../../Scoring'
 import { ResultDialog } from '../../dialogs'
@@ -28,6 +26,7 @@ import { UndoButton, UndoPopButton } from '../UndoButton'
 import { LogoIcon } from './LogoIcon'
 import { NavButton } from './NavButton'
 import { usePlayAgainUrl } from './usePlayUrl'
+import { useMenuPopButtons } from './useMenuPopButtons'
 
 export type MenuProps = {
   /**
@@ -52,11 +51,8 @@ export const Menu = (props: MenuProps) => {
   const locale = query.get('locale') || 'en'
   const gameMode = useGameSelector((state) => state.gameMode)
   const playerId = useGameSelector((state) => state.playerId)
-  const gameOver = useRules()?.isOver()
+  const { gameOver, couldEject, couldUndo, hasFullscreen } = useMenuPopButtons()
   useWatchGameInProgress()
-  const tournament = useGameSelector((state) => state.tournament)
-  const couldEject = !gameOver && (playerId !== undefined || tournament?.signedUp === true)
-  const couldUndo = !gameOver && playerId !== undefined
   const canGiveUp = !gameOver && playerId !== undefined && gameId !== undefined
   const canPlayAgain = gameOver && playerId !== undefined && gameMode === GameMode.COMPETITIVE
   const goToRanking = gameOver && gameMode === GameMode.COMPETITIVE
@@ -83,10 +79,10 @@ export const Menu = (props: MenuProps) => {
       {couldEject && <EjectPlayerPopButton onClick={() => setEjectPlayerDialogOpen(true)}/>}
       {couldUndo && <UndoPopButton/>}
       {gameOver && <ResultPopButton onClick={() => setResultDialogOpen(true)}/>}
-      {fscreen.fullscreenEnabled && <FullscreenPopButton/>}
+      {hasFullscreen && <FullscreenPopButton/>}
       <div css={[menuFontSize, menuBaseCss, paletteMenuBaseCss, menuCss, isPortrait && portraitMenuCss, theme.menu?.panel, !isOpen && hide]}>
         <h2 css={titleCss}>{t('Menu')}</h2>
-        {fscreen.fullscreenEnabled && <FullscreenButton/>}
+        {hasFullscreen && <FullscreenButton/>}
         <SoundButton/>
         <LiveLogButton />
         {couldUndo && <UndoButton/>}
