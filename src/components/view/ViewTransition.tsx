@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { useRules } from '../../hooks'
 import { gameContext } from '../GameProvider'
-import { defaultViewTransition, getGameView } from './GameViews'
+import { getGameView, getViewTransition } from './GameViews'
 
 /**
  * While the view changes, the pieces, the locations, and what the game draws with {@link layoutTransition}, all take the same time to reach their new place.
@@ -10,9 +10,9 @@ import { defaultViewTransition, getGameView } from './GameViews'
 export const useViewTransition = (): Record<string, string> | undefined => {
   const views = useContext(gameContext).views
   const rules = useRules<any>()
-  const view = views && rules ? getGameView(rules) : undefined
+  const view = views && rules ? getGameView<number>(rules) : undefined
   const [shown, setShown] = useState({ view, isMoving: false })
-  const duration = views?.transition ?? defaultViewTransition
+  const duration = views ? getViewTransition(views, view) : 0
   // Set during the same render as the new places: a transition starts with the duration it has at that moment
   if (shown.view !== view) setShown({ view, isMoving: shown.view !== undefined })
   useEffect(() => {
