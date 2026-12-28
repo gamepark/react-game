@@ -2,7 +2,7 @@ import { Interpolation, Theme } from '@emotion/react'
 import { Animation } from '@gamepark/react-client'
 import { GridBoundaries, MaterialItem, MaterialRulesCreator, MoveItem } from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
-import { defaultOrigin, getItemFromContext, getOriginDeltaPosition, ItemContext } from '../../../locators'
+import { defaultOrigin, getItemFromContext, getItemLocator, getOriginDeltaPosition, ItemContext } from '../../../locators'
 import { isDroppedItem } from '../utils/isDroppedItem'
 import { isPlacedOnItem } from '../utils/isPlacedOnItem'
 import { ItemAnimations, ItemContextWithTrajectory } from './ItemAnimations'
@@ -36,7 +36,7 @@ export class MoveItemAnimations<P extends number = number, M extends number = nu
 
   getItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<MoveItem<P, M, L>>, boundaries: GridBoundaries): Interpolation<Theme> {
     const item = getItemFromContext(context)
-    const itemLocator = context.locators[item.location.type]
+    const itemLocator = getItemLocator(item, context)
     if (itemLocator?.isItemToAnimate(item, context, animation.move)) {
       return this.getMovedItemAnimation(context, animation, boundaries)
     }
@@ -74,8 +74,8 @@ export class MoveItemAnimations<P extends number = number, M extends number = nu
       const currentTransforms = toSingleRotation(transformItem({ ...context, isDragging: true }))
       alignTargetRotationsToOrigin(currentTransforms, targetTransforms)
       const item = getItemFromContext(context)
-      const currentOrigin = context.locators[item.location.type]?.getLocationOrigin(item.location, context) ?? defaultOrigin
-      const futureOrigin = context.locators[futureItem.location.type]?.getLocationOrigin(futureItem.location, futureContext) ?? defaultOrigin
+      const currentOrigin = getItemLocator(item, context)?.getLocationOrigin(item.location, context) ?? defaultOrigin
+      const futureOrigin = getItemLocator(futureItem, futureContext)?.getLocationOrigin(futureItem.location, futureContext) ?? defaultOrigin
       const deltaX = currentOrigin.x !== futureOrigin.x ? `${getOriginDeltaPosition(boundaries.xMin, boundaries.xMax, futureOrigin.x, currentOrigin.x)}em` : '0px'
       const deltaY = currentOrigin.y !== futureOrigin.y ? `${getOriginDeltaPosition(boundaries.yMin, boundaries.yMax, futureOrigin.y, currentOrigin.y)}em` : '0px'
       targetTransforms.unshift(`translate3d(${deltaX}, ${deltaY}, 0em)`)
@@ -86,8 +86,8 @@ export class MoveItemAnimations<P extends number = number, M extends number = nu
     const currentTransforms = toSingleRotation(transformItem(context))
     toClosestRotations(currentTransforms, targetTransforms)
     const item = getItemFromContext(context)
-    const currentOrigin = context.locators[item.location.type]?.getLocationOrigin(item.location, context) ?? defaultOrigin
-    const futureOrigin = context.locators[futureItem.location.type]?.getLocationOrigin(futureItem.location, futureContext) ?? defaultOrigin
+    const currentOrigin = getItemLocator(item, context)?.getLocationOrigin(item.location, context) ?? defaultOrigin
+    const futureOrigin = getItemLocator(futureItem, futureContext)?.getLocationOrigin(futureItem.location, futureContext) ?? defaultOrigin
     if (currentOrigin.x !== futureOrigin.x) {
       targetTransforms.unshift(`translateX(${getOriginDeltaPosition(boundaries.xMin, boundaries.xMax, futureOrigin.x, currentOrigin.x)}em)`)
     }

@@ -2,7 +2,7 @@ import { Interpolation, keyframes, Theme } from '@emotion/react'
 import { Animation } from '@gamepark/react-client'
 import { CreateItem, GridBoundaries, ItemMove, MaterialRules } from '@gamepark/rules-api'
 import { fadeIn } from '../../../css'
-import { defaultOrigin, getItemFromContext, getOriginDeltaPosition, ItemContext } from '../../../locators'
+import { defaultOrigin, getItemFromContext, getItemLocator, getOriginDeltaPosition, ItemContext } from '../../../locators'
 import { getFirstStockItem, getFirstStockItemTransforms } from './getFirstStockItemTransforms.util'
 import { ItemAnimations, ItemContextWithTrajectory } from './ItemAnimations'
 import { MaterialGameAnimationContext } from './MaterialGameAnimations'
@@ -71,8 +71,8 @@ export class CreateItemAnimations<P extends number = number, M extends number = 
       const targetTransforms = toSingleRotation(transformItem(context))
       toClosestRotations(originTransforms, targetTransforms)
       const futureItem = getItemFromContext(context)
-      const currentOrigin = context.locators[stockItem.location.type]?.getLocationOrigin(stockItem.location, context) ?? defaultOrigin
-      const futureOrigin = context.locators[futureItem.location.type]?.getLocationOrigin(futureItem.location, context) ?? defaultOrigin
+      const currentOrigin = getItemLocator(stockItem, context)?.getLocationOrigin(stockItem.location, context) ?? defaultOrigin
+      const futureOrigin = getItemLocator(futureItem, context)?.getLocationOrigin(futureItem.location, context) ?? defaultOrigin
       if (currentOrigin.x !== futureOrigin.x) {
         originTransforms.unshift(`translateX(${-getOriginDeltaPosition(boundaries.xMin, boundaries.xMax, futureOrigin.x, currentOrigin.x)}em)`)
       }

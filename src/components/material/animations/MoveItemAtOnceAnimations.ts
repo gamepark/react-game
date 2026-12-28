@@ -1,7 +1,7 @@
 import { Interpolation, Theme } from '@emotion/react'
 import { Animation } from '@gamepark/react-client'
 import { GridBoundaries, MaterialItem, MaterialRulesCreator, MoveItemsAtOnce } from '@gamepark/rules-api'
-import { defaultOrigin, getItemFromContext, getOriginDeltaPosition, ItemContext } from '../../../locators'
+import { defaultOrigin, getItemFromContext, getItemLocator, getOriginDeltaPosition, ItemContext } from '../../../locators'
 import { isDroppedItem } from '../utils/isDroppedItem'
 import { isPlacedOnItem } from '../utils/isPlacedOnItem'
 import { ItemAnimations, ItemContextWithTrajectory } from './ItemAnimations'
@@ -55,8 +55,8 @@ export class MoveItemAtOnceAnimations<P extends number = number, M extends numbe
     const futureContext = { ...context, rules: futureRules, index: context.index, displayIndex: context.displayIndex }
     const targetTransforms = toSingleRotation(description?.getItemTransform(futureItem, futureContext) ?? [])
     const item = getItemFromContext(context)
-    const currentOrigin = context.locators[item.location.type]?.getLocationOrigin(item.location, context) ?? defaultOrigin
-    const futureOrigin = context.locators[futureItem.location.type]?.getLocationOrigin(futureItem.location, futureContext) ?? defaultOrigin
+    const currentOrigin = getItemLocator(item, context)?.getLocationOrigin(item.location, context) ?? defaultOrigin
+    const futureOrigin = getItemLocator(futureItem, futureContext)?.getLocationOrigin(futureItem.location, futureContext) ?? defaultOrigin
 
     // For dropped items, use to-only keyframes with matching structure to avoid matrix decomposition rotation loops
     if (isDroppedItem(context)) {

@@ -17,7 +17,7 @@ import React, { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useSt
 import { grabbingCursor, grabCursor } from '../../css'
 import { CanUndo, UndoFunction, useDraggedItem } from '../../hooks'
 import { useMaterialContextRef, usePlay } from '../../hooks'
-import { getLocationOriginCss, ItemContext } from '../../locators'
+import { getItemLocator, getLocationOriginCss, ItemContext, Locator } from '../../locators'
 import { combineEventListeners, findIfUnique } from '../../utilities'
 import { isPortraitGame } from '../GameProvider/screen/screen'
 import { useScale } from './GameTable'
@@ -55,6 +55,8 @@ export type DraggableMaterialProps<M extends number = number> = {
   isFocused?: boolean
   item: MaterialItem
   disabled: boolean
+  /** The locator that displays the item: see {@link MaterialDescription.getLocator} */
+  locator?: Locator
   isHeldToDrag?: boolean
   positionDeps: unknown
   legalMoves: MaterialMove[]
@@ -65,6 +67,7 @@ export type DraggableMaterialProps<M extends number = number> = {
 
 function arePropsEqual(prev: DraggableMaterialProps, next: DraggableMaterialProps) {
   if (prev.type !== next.type || prev.index !== next.index || prev.displayIndex !== next.displayIndex) return false
+  if (prev.locator !== next.locator) return false
   // positionDeps === undefined means always recompute
   if (next.positionDeps === undefined) return false
   if (!isEqual(prev.positionDeps, next.positionDeps)) return false
@@ -104,13 +107,13 @@ type DraggableMaterialInnerProps<M extends number = number> = DraggableMaterialP
 }
 
 const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialInnerProps>((
-  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, isHeldToDrag, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
+  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, locator: _locator, isHeldToDrag, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
 ) => {
   const context = useMaterialContextRef()
   const { material, rules } = context
   const description = material[type]!
   const itemContext = useMemo(() => ({ ...context, type, index, displayIndex }), [context, type, index, displayIndex])
-  const locator = context.locators[item.location.type]
+  const locator = getItemLocator(item, itemContext)
   const play = usePlay()
   const menu = description.getItemMenu(item, itemContext, legalMoves)
   const menuAlwaysVisible = description.isMenuAlwaysVisible(item, itemContext)

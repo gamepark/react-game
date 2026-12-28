@@ -1,7 +1,7 @@
 import { css, Interpolation, keyframes, Theme } from '@emotion/react'
 import { Animation } from '@gamepark/react-client'
 import { DeleteItem, GridBoundaries, MoveItem } from '@gamepark/rules-api'
-import { defaultOrigin, getItemFromContext, getOriginDeltaPosition, ItemContext } from '../../../locators'
+import { defaultOrigin, getItemFromContext, getItemLocator, getOriginDeltaPosition, ItemContext } from '../../../locators'
 import { isDroppedItem } from '../utils/isDroppedItem'
 import { getFirstStockItem, getFirstStockItemTransforms } from './getFirstStockItemTransforms.util'
 import { ItemAnimations, ItemContextWithTrajectory } from './ItemAnimations'
@@ -31,7 +31,7 @@ export class DeleteItemAnimations<P extends number = number, M extends number = 
 
   getItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<DeleteItem<M>>, boundaries: GridBoundaries): Interpolation<Theme> {
     const item = getItemFromContext(context)
-    const itemLocator = context.locators[item.location.type]
+    const itemLocator = getItemLocator(item, context)
     if (!itemLocator?.isItemToAnimate(item, context, animation.move)) {
       return this.getPreMoveSiblingAnimation(context, animation)
     }
@@ -39,8 +39,8 @@ export class DeleteItemAnimations<P extends number = number, M extends number = 
     const stockTransforms = getFirstStockItemTransforms(context)
     if (stockItem && stockTransforms.length) {
       const targetTransforms = toSingleRotation(stockTransforms)
-      const currentOrigin = context.locators[item.location.type]?.getLocationOrigin(item.location, context) ?? defaultOrigin
-      const futureOrigin = context.locators[stockItem.location.type]?.getLocationOrigin(stockItem.location, context) ?? defaultOrigin
+      const currentOrigin = getItemLocator(item, context)?.getLocationOrigin(item.location, context) ?? defaultOrigin
+      const futureOrigin = getItemLocator(stockItem, context)?.getLocationOrigin(stockItem.location, context) ?? defaultOrigin
 
       // For dropped items, use to-only keyframes with matching structure to avoid matrix decomposition rotation loops
       if (isDroppedItem(context)) {

@@ -15,7 +15,7 @@ import { merge } from 'es-toolkit'
 import { useContext, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MaterialContextRefContext, useAnimations, useLegalMoves, useMaterialContext, useUndo } from '../../../hooks'
-import { displayedItems, ItemContext } from '../../../locators'
+import { displayedItems, getItemLocator, ItemContext } from '../../../locators'
 import { gameContext } from '../../GameProvider'
 import { MaterialGameAnimations } from '../animations'
 import { DraggableMaterial } from '../DraggableMaterial'
@@ -107,7 +107,7 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
 
       return [...Array(item.quantity ?? 1)].map((_, displayIndex) => {
         const itemContext: ItemContext = { ...context, type, index, displayIndex }
-        const locator = context.locators[revealedItem.location.type]
+        const locator = getItemLocator(revealedItem, itemContext)
         const animation = itemAnimations.current.get(`${index}_${displayIndex}`)
         // An item whose parent no longer exists cannot be positioned (e.g. a card deleted together with the
         // tokens placed on it). Hide it immediately, even if a delete animation is still running on it.
@@ -122,7 +122,7 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
         return <DraggableMaterial key={`${type}_${index}_${displayIndex}`}
                                   highlight={description.highlight(revealedItem, itemContext)}
                                   type={type} index={index} displayIndex={displayIndex} isFocused={isFocused}
-                                  item={revealedItem} disabled={disabled} positionDeps={positionDeps}
+                                  item={revealedItem} disabled={disabled} locator={locator} positionDeps={positionDeps}
                                   isHeldToDrag={!disabled && description.isHeldToDrag(revealedItem, itemContext)}
                                   legalMoves={legalMoves}
                                   animation={animation}

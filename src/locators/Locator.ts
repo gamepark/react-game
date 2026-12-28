@@ -139,8 +139,8 @@ export class Locator<P extends number = number, M extends number = number, L ext
     if (item.location.parent !== undefined && this.parentItemType !== undefined) {
       const parentItem = this.getParentItem(item.location, context)
       if (parentItem) {
-        const parentLocator = context.locators[parentItem.location.type]
         const parentContext = { ...context, type: this.parentItemType, index: item.location.parent, displayIndex: 0 }
+        const parentLocator = getItemLocator(parentItem, parentContext)
         if (parentLocator && (parentLocator.hide(parentItem, parentContext) || parentLocator.ignore(parentItem, parentContext))) {
           return true
         }
@@ -175,7 +175,7 @@ export class Locator<P extends number = number, M extends number = number, L ext
   getLocationOrigin(location: Location<P, L>, context: LocationContext<P, M, L, R, V>): LocationOrigin {
     const parentItem = this.getParentItem(location, context)
     if (!parentItem) return this.locationOrigin
-    const locator = context.locators[parentItem.location.type]
+    const locator = this.getParentLocator(parentItem, location, context)
     return locator?.getLocationOrigin(parentItem.location, context) ?? { x: OriginType.Origin, y: OriginType.Origin }
   }
 
@@ -230,12 +230,13 @@ export class Locator<P extends number = number, M extends number = number, L ext
   protected placeItemOnParent(item: MaterialItem<P, L>, context: ItemContext<P, M, L, R, V>): string[] {
     const parentItem = this.getParentItem(item.location, context)
     if (this.parentItemType === undefined || !parentItem) return []
-    const parentContext = { ...context, type: this.parentItemType, displayIndex: 0 }
+    // The context of the parent itself: a static parent is the only static item of its type
+    const parentContext = { ...context, type: this.parentItemType, index: item.location.parent ?? 0, displayIndex: 0 }
     const parentMaterial = context.material[this.parentItemType]
     const transform: string[] = []
     // Rendered inside the face of its parent (see ItemContext.relativeToParent): the parent is already placed, and the face already turned
     if (!context.relativeToParent) {
-      const locator = context.locators[parentItem.location.type]
+      const locator = this.getParentLocator(parentItem, item.location, context)
       transform.push(...locator?.placeItem(parentItem, parentContext) ?? [])
     }
     const face = this.getItemParentFace(item, context)
@@ -267,6 +268,12 @@ export class Locator<P extends number = number, M extends number = number, L ext
     // The parent item may no longer exist for a short instant (e.g. a card deleted together with the
     // tokens placed on it). Use a non-throwing lookup so callers can handle the missing parent gracefully.
     return rules.material(this.parentItemType).index(location.parent).getItem()
+  }
+
+  private getParentLocator(parentItem: MaterialItem<P, L>, { parent }: Location<P, L>, context: MaterialContext<P, M, L, R, V>) {
+    // A static parent has no index in the game: it stays at its location
+    if (this.parentItemType === undefined || parent === undefined) return context.locators[parentItem.location.type]
+    return getItemLocator(parentItem, { ...context, type: this.parentItemType, index: parent, displayIndex: 0 })
   }
 
   /**
@@ -390,10 +397,12 @@ export class Locator<P extends number = number, M extends number = number, L ext
     if (this.parentItemType === undefined || location.parent === undefined) return own
     const parentItem = this.getParentItem(location, context)
     if (!parentItem) return own
-    const parentLocator = context.locators[parentItem.location.type]
+    const parentLocator = this.getParentLocator(parentItem, location, context)
     if (!parentLocator) return own
     const parentDeps = parentLocator.getFullPositionDependencies(parentItem.location, context)
     if (parentDeps === undefined) return undefined
+    // The parent is displayed somewhere else for a while: this item goes there with it
+    if (parentLocator !== context.locators[parentItem.location.type]) return [own, parentDeps, true]
     // Collapse an empty parent chain so that "no dependency at all" keeps being represented by `{}`:
     // callers use `isEqual(deps, {})` to skip work entirely for items that can never move on their own.
     if (isEqual(parentDeps, {})) return own
@@ -637,6 +646,22 @@ export function getItemFromContext<Id = any, P extends number = number, M extend
   context: Omit<ItemContext<P, M, L, R, V>, 'displayIndex'>
 ): MaterialItem<P, L, Id> {
   return context.rules.material(context.type).getItem<Id>(context.index)
+}
+
+/**
+ * The locator that displays an item: see {@link MaterialDescription.getLocator}
+ * @param item The item
+ * @param context Context of the item
+ * @return The locator, undefined when the location of the item has none
+ */
+export function getItemLocator<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(
+  item: MaterialItem<P, L>, context: ItemContext<P, M, L, R, V>
+): Locator<P, M, L, R, V> | undefined {
+  const locator = context.locators[item.location.type]
+  // Rendered inside its parent, out of the table: only its place on the parent matters
+  if (context.relativeToParent) return locator
+  const description = context.material[context.type]
+  return description ? description.getLocator(item, context) : locator
 }
 
 /**
