@@ -2,43 +2,36 @@ import { MaterialGame, MaterialMove, MaterialRules, MoveKind, PlayMoveContext, R
 
 /**
  * What the table shows at each moment of the game, when it does not always show everything.
- * The view is only read when the rule changes, and only on the client: it follows the moves as they are displayed, so it waits for the animations.
+ * It is only asked when the rule changes, and only on the client: the view follows the moves as they are displayed, so it waits for the animations.
  *
- * It is stored in {@link MaterialGame.view}. A player who looks at something else, with a changeView move, goes on looking at it.
+ * The view is stored in {@link MaterialGame.view}. A player who looks at something else, with a changeView move, goes on looking at it.
  * The game reads the one it asked for with {@link getGameView}, and moves what it draws itself with the pieces with {@link layoutTransition}.
  *
  * @example
  * // The open tavern is large, the others are small. 0 when they are all the same
- * <GameProvider views={{
- *   getView: (rules) => rules.remind(Memory.Tavern) ?? 0,
- *   hold: 700,
- *   transition: (view) => view === 0 ? 300 : 600
- * }} />
+ * <GameProvider views={(rules) => ({ view: rules.remind(Memory.Tavern) ?? 0, hold: 700 })} />
  *
  * // In a locator
  * getCoordinates(location, context) {
  *   return getGameView(context.rules) === location.id ? large : small
  * }
  */
-export type GameViews<V extends number = number, Rules extends MaterialRules<any, any, any, any, any> = any> = {
-  /** The view the game asks for now. Always a number: nothing glides from or to `undefined` */
-  getView: (rules: Rules) => V | undefined
-  /** In milliseconds, before the view changes: time to see how the last move ended */
-  hold?: ViewDuration<V>
-  /** In milliseconds: how long everything takes to go to its new place. The next move waits for it */
-  transition?: ViewDuration<V>
+export type GameViews<V extends number = number, Rules extends MaterialRules<any, any, any, any, any> = any> = (rules: Rules) => GameView<V>
+
+export type GameView<V extends number = number> = {
+  /** What the table shows now: any number the game chooses */
+  view: V
+  /** In milliseconds, before the table changes for this view: time to see how the last move ended. 600 by default */
+  hold?: number
+  /** In milliseconds: how long everything takes to go to its new place. The next move waits for it. 500 by default */
+  transition?: number
 }
 
-/** The same for the whole game, or a function of the view that comes */
-export type ViewDuration<V extends number = number> = number | ((view: V | undefined) => number)
+const defaultHold = 600
+const defaultTransition = 500
 
 /** In milliseconds */
-export const defaultViewHold = 600
-export const defaultViewTransition = 500
-
-const getDuration = (duration: ViewDuration<any>, view?: number) => typeof duration === 'function' ? duration(view) : duration
-export const getViewHold = ({ hold = defaultViewHold }: GameViews<any>, view?: number) => getDuration(hold, view)
-export const getViewTransition = ({ transition = defaultViewTransition }: GameViews<any>, view?: number) => getDuration(transition, view)
+export const getTransition = ({ transition = defaultTransition }: GameView) => transition
 
 type GameWithViews = MaterialGame & {
   /** The last view the game asked for. {@link MaterialGame.view} can be another one: the player looks somewhere else */
@@ -48,25 +41,25 @@ type GameWithViews = MaterialGame & {
 /** The view the game asked for, even when the player looks at something else */
 export const getGameView = <V extends number = number>(rules: MaterialRules<any, any, any, any, any>): V | undefined => (rules.game as GameWithViews).gameView as V | undefined
 
-/** The view the game will ask for once this move is played, only when it is another one */
-export const getViewChange = (move: MaterialMove, game: MaterialGame, Rules: RulesCreator<any, any, any>, { getView }: GameViews<any>): { view?: number } | undefined => {
+/** In milliseconds, the pause before this move and the transition after it, when it changes the view the game asks for */
+export const getViewChange = (move: MaterialMove, game: MaterialGame, Rules: RulesCreator<any, any, any>, views: GameViews): { hold: number, transition: number } | undefined => {
   if (move.kind !== MoveKind.RulesMove) return undefined
   const rules = new Rules(JSON.parse(JSON.stringify(game))) as MaterialRules<any, any, any, any, any>
   // A game that is just loaded has no view yet
-  const previous = getGameView(rules) ?? getView(rules)
+  const previous = getGameView(rules) ?? views(rules).view
   rules.play(JSON.parse(JSON.stringify(move)))
-  const view = getGameView<number>(rules)
-  return view === previous ? undefined : { view }
+  const next = views(rules)
+  return next.view === previous ? undefined : { hold: next.hold ?? defaultHold, transition: getTransition(next) }
 }
 
-export function wrapRulesWithViews({ getView }: GameViews, Rules: RulesCreator<any, any, any>) {
+export function wrapRulesWithViews(views: GameViews, Rules: RulesCreator<any, any, any>) {
   if (Rules.prototype.wrappedWithViews === true) return
   Rules.prototype.wrappedWithViews = true
   const { play, restoreTransientState } = Rules.prototype
 
   const follow = (rules: MaterialRules) => {
     const game = rules.game as GameWithViews
-    const view = getView(rules)
+    const { view } = views(rules)
     // Someone who looks at something else goes on looking at it
     if (game.view === undefined || game.view === game.gameView) game.view = view
     game.gameView = view

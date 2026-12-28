@@ -5,7 +5,7 @@ import { uniq } from 'es-toolkit'
 import { ItemContext, MaterialContext } from '../../../locators'
 import { GameContext, getScreen } from '../../GameProvider'
 import { getScreenLayout } from '../../GameProvider/screen/getScreenLayout'
-import { getViewChange, getViewHold, getViewTransition } from '../../view/GameViews'
+import { getViewChange } from '../../view/GameViews'
 import { MaterialSoundConfig } from '../sound'
 import { ensureMaterialSoundConfig } from '../sound/sound.utils'
 import { AnimationBuilder, AnimationPredicate, isMaterial, isMoveType, isRule } from './AnimationBuilder'
@@ -143,16 +143,16 @@ export class MaterialGameAnimations<P extends number = number, M extends number 
   }
 
   /** The move that changes the view waits before it, then the next one waits for everything to be at its new place */
-  private viewChange?: { move: string, view?: number }
+  private viewChange?: { move: string, transition: number }
 
   private getViewDuration(move: MaterialMove<P, M, L, R, V>, { views, Rules, game, step }: MaterialGameAnimationContext<P, M, L, R, V>): number {
     if (!views) return 0
     if (step === AnimationStep.BEFORE_MOVE) {
       const change = getViewChange(move, game, Rules, views)
-      this.viewChange = change && { move: JSON.stringify(move), view: change.view }
-      return change ? getViewHold(views, change.view) / 1000 : 0
+      this.viewChange = change && { move: JSON.stringify(move), transition: change.transition }
+      return change ? change.hold / 1000 : 0
     }
-    return step === AnimationStep.AFTER_MOVE && this.viewChange?.move === JSON.stringify(move) ? getViewTransition(views, this.viewChange.view) / 1000 : 0
+    return step === AnimationStep.AFTER_MOVE && this.viewChange?.move === JSON.stringify(move) ? this.viewChange.transition / 1000 : 0
   }
 
   private getMoveDuration(move: MaterialMove<P, M, L, R, V>, context: MaterialGameAnimationContext<P, M, L, R, V>): number {

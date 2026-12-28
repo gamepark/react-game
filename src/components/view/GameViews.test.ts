@@ -20,7 +20,7 @@ const createRules = (views: GameViews) => {
   return Rules
 }
 const createGame = (): MaterialGame => ({ players: [1, 2], rule: { id: RuleId.Bid, player: 1 }, items: {}, memory: {} })
-const getView = (rules: MaterialRules) => rules.game.rule!.id
+const view = (rules: MaterialRules) => rules.game.rule!.id
 const start = (id: RuleId) => MaterialMoveBuilder.startPlayerTurn(id, 1) as MaterialMove
 
 const getDurations = (views: GameViews, move: MaterialMove) => {
@@ -33,25 +33,25 @@ const getDurations = (views: GameViews, move: MaterialMove) => {
 
 describe('GameViews', () => {
   it('waits, then changes the view, with the default durations', () => {
-    expect(getDurations({ getView }, start(RuleId.Tavern))).toEqual([0.6, 0.5])
+    expect(getDurations((rules) => ({ view: view(rules) }), start(RuleId.Tavern))).toEqual([0.6, 0.5])
   })
 
   it('takes the same durations for the whole game', () => {
-    expect(getDurations({ getView, hold: 700, transition: 300 }, start(RuleId.Score))).toEqual([0.7, 0.3])
+    expect(getDurations((rules) => ({ view: view(rules), hold: 700, transition: 300 }), start(RuleId.Score))).toEqual([0.7, 0.3])
   })
 
   it('takes durations that depend on the view that comes', () => {
-    const views: GameViews = { getView, hold: (view) => (view === RuleId.Score ? 1500 : 200), transition: (view) => (view === RuleId.Score ? 1000 : 100) }
+    const views: GameViews = (rules) => (view(rules) === RuleId.Score ? { view: RuleId.Score, hold: 1500, transition: 1000 } : { view: view(rules), hold: 200, transition: 100 })
     expect(getDurations(views, start(RuleId.Tavern))).toEqual([0.2, 0.1])
     expect(getDurations(views, start(RuleId.Score))).toEqual([1.5, 1])
   })
 
   it('does not wait when the view stays the same', () => {
-    expect(getDurations({ getView, hold: 700 }, start(RuleId.Bid))).toEqual([0, 0])
+    expect(getDurations((rules) => ({ view: view(rules), hold: 700 }), start(RuleId.Bid))).toEqual([0, 0])
   })
 
   it('follows the game, unless the player looks at something else', () => {
-    const Rules = createRules({ getView })
+    const Rules = createRules((rules) => ({ view: view(rules) }))
     const rules = new Rules(createGame() as never) as unknown as MaterialRules
     rules.play(start(RuleId.Tavern))
     expect(rules.game.view).toBe(RuleId.Tavern)

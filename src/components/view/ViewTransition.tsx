@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { useRules } from '../../hooks'
 import { gameContext } from '../GameProvider'
-import { getGameView, getViewTransition } from './GameViews'
+import { getGameView, getTransition } from './GameViews'
 
 /**
  * While the view changes, the pieces, the locations, and what the game draws with {@link layoutTransition}, all take the same time to reach their new place.
@@ -11,17 +11,16 @@ export const useViewTransition = (): Record<string, string> | undefined => {
   const views = useContext(gameContext).views
   const rules = useRules<any>()
   const view = views && rules ? getGameView<number>(rules) : undefined
-  const [shown, setShown] = useState({ view, isMoving: false })
-  const duration = views ? getViewTransition(views, view) : 0
+  const [shown, setShown] = useState({ view, duration: 0 })
   // Set during the same render as the new places: a transition starts with the duration it has at that moment
-  if (shown.view !== view) setShown({ view, isMoving: shown.view !== undefined })
+  if (views && shown.view !== view) setShown({ view, duration: shown.view === undefined ? 0 : getTransition(views(rules)) })
   useEffect(() => {
-    if (!shown.isMoving) return
-    const timeout = setTimeout(() => setShown((shown) => ({ ...shown, isMoving: false })), duration)
+    if (!shown.duration) return
+    const timeout = setTimeout(() => setShown((shown) => ({ ...shown, duration: 0 })), shown.duration)
     return () => clearTimeout(timeout)
-  }, [shown, duration])
+  }, [shown])
   if (!views) return undefined
-  return { [layoutDurationVariable]: `${shown.isMoving ? duration : usualTransition}ms` }
+  return { [layoutDurationVariable]: `${shown.duration || usualTransition}ms` }
 }
 
 /** In milliseconds: when the player looks at something else, or when a piece makes room for another */
