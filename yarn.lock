@@ -343,12 +343,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gamepark/api-types@npm:^1.0.5":
-  version: 1.0.5
-  resolution: "@gamepark/api-types@npm:1.0.5"
+"@gamepark/api-types@npm:^1.0.6":
+  version: 1.0.6
+  resolution: "@gamepark/api-types@npm:1.0.6"
   peerDependencies:
     "@trpc/server": ^11.8.0
-  checksum: 10c0/2155cbf054fab2540cdf38f80e41dda1f3e71b5267455563836670e8b2e49af2c3b0d30dc11465f305c894ac400a1dce2fa3d235d9d79116c61bf604f57dfd98
+  checksum: 10c0/f17027ff21bf09745611cf6cddbce80f39ef80b4972910940df208bc7e10092db3cbcc94c2c0b77a2855490427816a41e59f78bb2a4ff1b2914ced80ea1fa938
   languageName: node
   linkType: hard
 
@@ -361,18 +361,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gamepark/react-client@npm:^7.10.7":
-  version: 7.10.7
-  resolution: "@gamepark/react-client@npm:7.10.7"
+"@gamepark/react-client@npm:^7.11.0":
+  version: 7.11.0
+  resolution: "@gamepark/react-client@npm:7.11.0"
   dependencies:
-    "@gamepark/api-types": "npm:^1.0.5"
-    "@reduxjs/toolkit": "npm:^2.16.0"
-    "@tanstack/react-query": "npm:^5.108.4"
-    "@trpc/client": "npm:^11.35.1"
-    "@trpc/react-query": "npm:^11.35.1"
-    "@trpc/server": "npm:^11.35.1"
+    "@gamepark/api-types": "npm:^1.0.6"
+    "@reduxjs/toolkit": "npm:^2.17.0"
+    "@tanstack/react-query": "npm:^5.109.0"
+    "@trpc/client": "npm:^11.37.2"
+    "@trpc/react-query": "npm:^11.37.2"
+    "@trpc/server": "npm:^11.37.2"
     assert: "npm:^2.1.0"
-    immer: "npm:^11.2.14"
+    immer: "npm:^11.2.26"
     pusher-js: "npm:^8.6.0"
     redux: "npm:^5.0.1"
     superjson: "npm:^2.2.7"
@@ -381,7 +381,7 @@ __metadata:
     es-toolkit: ^1.44.0
     react: ^19.2.4
     react-redux: ^9.2.0
-  checksum: 10c0/ba9577a9d3e9cb5cefeed97137929ea61da0087513e13d7068885fe60f821d1c08eb7e6e159ad2cfd85fc9af17b86441907b9cb82389b8b47e6d99069e4da146
+  checksum: 10c0/e77f03ffc809546fb06adab3c0e94aae739b4c65fcdc74fffce3cb687683197a8a9c2be38d3c141019e8ddd889c3e2190c59f52e065ee72cfe1477924b73b9cc
   languageName: node
   linkType: hard
 
@@ -398,8 +398,8 @@ __metadata:
     "@fortawesome/free-solid-svg-icons": "npm:^7.3.1"
     "@fortawesome/react-fontawesome": "npm:^3.5.0"
     "@gamepark/avataaars": "npm:^3.0.0"
-    "@gamepark/react-client": "npm:^7.10.7"
-    "@gamepark/rules-api": "npm:^7.10.1"
+    "@gamepark/react-client": "npm:^7.11.0"
+    "@gamepark/rules-api": "npm:^7.11.0"
     "@trpc/client": "npm:^11.37.2"
     "@trpc/server": "npm:^11.37.2"
     "@types/fscreen": "npm:^1.0.4"
@@ -445,12 +445,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@gamepark/rules-api@npm:^7.10.1":
-  version: 7.10.1
-  resolution: "@gamepark/rules-api@npm:7.10.1"
+"@gamepark/rules-api@npm:^7.11.0":
+  version: 7.11.0
+  resolution: "@gamepark/rules-api@npm:7.11.0"
   peerDependencies:
     es-toolkit: ^1.46.0
-  checksum: 10c0/fe0b4bd51cd0ee0bee79e346486c0172ef385c269c669a95545d5d8604e9891201c0ea633b37e77e835dc6e6144fe544ebacb5cc255172f7db1f136b6431cca7
+  checksum: 10c0/bd29279937bf9e451aff23d0dea9a2670c35555d933b43590714d12c49e8f8e87b3d55b294acd016c765874653a1ddaf3c054c2227101e6476ed39ad98cde6c4
   languageName: node
   linkType: hard
 
@@ -485,7 +485,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reduxjs/toolkit@npm:^2.16.0":
+"@reduxjs/toolkit@npm:^2.17.0":
   version: 2.17.0
   resolution: "@reduxjs/toolkit@npm:2.17.0"
   dependencies:
@@ -652,7 +652,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/react-query@npm:^5.108.4":
+"@tanstack/react-query@npm:^5.109.0":
   version: 5.109.0
   resolution: "@tanstack/react-query@npm:5.109.0"
   dependencies:
@@ -667,7 +667,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@trpc/client@npm:^11.35.1, @trpc/client@npm:^11.37.2":
+"@trpc/client@npm:^11.37.2":
   version: 11.37.2
   resolution: "@trpc/client@npm:11.37.2"
   peerDependencies:
@@ -677,7 +677,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@trpc/react-query@npm:^11.35.1":
+"@trpc/react-query@npm:^11.37.2":
   version: 11.37.2
   resolution: "@trpc/react-query@npm:11.37.2"
   peerDependencies:
@@ -690,7 +690,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@trpc/server@npm:^11.35.1, @trpc/server@npm:^11.37.2":
+"@trpc/server@npm:^11.37.2":
   version: 11.37.2
   resolution: "@trpc/server@npm:11.37.2"
   peerDependencies:
@@ -1527,7 +1527,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"immer@npm:^11.2.14, immer@npm:^11.2.26":
+"immer@npm:^11.2.26":
   version: 11.2.26
   resolution: "immer@npm:11.2.26"
   checksum: 10c0/9d4d04d2ad252b18b4ad39411193ee0c37bd06858a04d201778b913bfd78942eff9bc18f7e33b6fba98f276c69f0d0f567f7be9895934ea3ed6b57c6968d9bbd

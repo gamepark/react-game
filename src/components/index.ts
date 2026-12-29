@@ -1,4 +1,5 @@
 export * from './buttons'
+export * from './Chronometer'
 export * from './dialogs'
 export * from './GamePoints'
 export * from './GameProvider'

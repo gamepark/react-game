@@ -157,6 +157,12 @@ Always maintain these type parameters when extending classes or using hooks.
 - Multi-item selection support
 - Drop area visualization via locators
 
+### Chronometers
+
+- The rules run chronometers (`Chronometer` in rules-api); react-client records their deadlines (`state.chronometers`, `useChronometer(id?)`) and plays the time up
+- react-game only displays them: `useChronometerTimeLeft(id?)` (milliseconds left, refreshed when the seconds change) and `<ChronometerTimer chronometerId?/>` (m:ss, half opacity while paused, blinks during the last 10 seconds)
+- `Failure.TIME_UP` (a move or undo refused because the time is up) is shown by `FailuresDialog`
+
 ### Static vs Dynamic Items
 
 - **Static items**: Never move (boards, unlimited stockpiles) - defined in `getStaticItems()`

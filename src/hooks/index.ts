@@ -1,6 +1,7 @@
 export * from './useActions'
 export * from './useAnimations'
 export * from './useAutoViewOnDrag'
+export * from './useChronometerTimeLeft'
 export * from './useDraggedItem'
 export * from './useFullscreen'
 export * from './useGame'

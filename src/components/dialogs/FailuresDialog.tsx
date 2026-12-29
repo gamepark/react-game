@@ -72,6 +72,10 @@ const failuresDescription: Record<string, { title: (t: TFunction) => string, tex
     title: (t) => t('Too late!'),
     text: (t) => t('failure.dialog.undo')
   },
+  [Failure.TIME_UP]: {
+    title: (t) => t('Too late!'),
+    text: (t) => t('failure.dialog.time-up', { defaultValue: 'The time was up: your move could not be played.' })
+  },
   [Failure.EJECT_IMPOSSIBLE]: {
     title: (t) => t('Too late!'),
     text: (t) => t('failure.dialog.eject')
