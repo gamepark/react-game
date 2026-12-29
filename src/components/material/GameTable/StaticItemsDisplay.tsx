@@ -39,10 +39,14 @@ const StaticItemsTypeDisplay = ({ description, ...props }: StaticItemsTypeDispla
   const gameOver = context.rules?.isOver() ?? false
   return <MaterialContextRefContext.Provider value={contextRef}>
     {description.getStaticItems(context).map((item, index) => {
-      return [...Array(item.quantity ?? 1)].map((_, displayIndex) =>
-        <StaticItemDisplay key={`${index}_${displayIndex}`} description={description} index={index} displayIndex={displayIndex} item={item}
-                           legalMoves={legalMoves} gameOver={gameOver} screen={context.screen} view={context.rules?.game.view} {...props}/>
-      )
+      return [...Array(item.quantity ?? 1)].map((_, displayIndex) => {
+        const locator = getItemLocator(item, { ...context, type: props.type, index, displayIndex })
+        // Without a locator, nothing can move the item. undefined is kept for the locators that opt out of the optimization.
+        const positionDeps = locator ? locator.getFullPositionDependencies(item.location, context) : {}
+        return <StaticItemDisplay key={`${index}_${displayIndex}`} description={description} index={index} displayIndex={displayIndex} item={item}
+                                  legalMoves={legalMoves} gameOver={gameOver} screen={context.screen} view={context.rules?.game.view}
+                                  positionDeps={positionDeps} {...props}/>
+      })
     })}
   </MaterialContextRefContext.Provider>
 }
@@ -57,9 +61,11 @@ type StaticItemDisplayProps = StaticItemsTypeDisplayProps & {
   screen?: Screen
   /** A static item can be somewhere else when the table shows another view */
   view?: number
+  /** What the position depends on, see Locator.getPositionDependencies */
+  positionDeps: unknown
 }
 
-const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, screen, view: _view, ...props }: StaticItemDisplayProps) => {
+const StaticItemDisplayBase = ({ type, description, index, displayIndex, item, boundaries, legalMoves, gameOver, screen, view: _view, positionDeps: _positionDeps, ...props }: StaticItemDisplayProps) => {
   const context = useMaterialContextRef()
   const { focus } = useFocusContext()
   const isFocused = focus && getStaticItemsOfType(focus.staticItems, type).some(focusedItem => isEqual(focusedItem, item))
@@ -92,6 +98,9 @@ const StaticItemDisplay = memo(StaticItemDisplayBase, (prev, next) => {
   if (prev.gameOver !== next.gameOver) return false
   if (prev.screen !== next.screen) return false
   if (prev.view !== next.view) return false
+  // positionDeps === undefined means always recompute
+  if (next.positionDeps === undefined) return false
+  if (!isEqual(prev.positionDeps, next.positionDeps)) return false
   return true
 })
 
