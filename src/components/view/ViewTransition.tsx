@@ -27,10 +27,10 @@ export type ViewPath = {
   enter?: Partial<Coordinates>
 }
 
-const ViewChangeContext = createContext<ViewChange | undefined>(undefined)
+const ViewChangeContext = createContext<{ current?: ViewChange }>({})
 
 /** The view change in progress on the table, if any */
-export const useViewChange = () => useContext(ViewChangeContext)
+export const useViewChange = () => useContext(ViewChangeContext).current
 
 export const ViewChangeProvider = ViewChangeContext.Provider
 
@@ -38,7 +38,8 @@ export const ViewChangeProvider = ViewChangeContext.Provider
  * While the view changes, the pieces, the locations, and what the game draws with {@link layoutTransition}, all take the same time to reach their new place.
  * Otherwise they all have the usual transition of the pieces. In a game without {@link GameViews}, the locations have none.
  */
-export const useViewTransition = (): { style?: Record<string, string>, change?: ViewChange } => {
+export const useViewTransition = (): { style?: Record<string, string>, change: { current?: ViewChange } } => {
+  const changeRef = useRef<ViewChange>(undefined)
   const rules = useRules<any>()
   const views = rules && getGameViews(rules)
   const shown = views ? getDisplayedView(rules) : undefined
@@ -57,8 +58,10 @@ export const useViewTransition = (): { style?: Record<string, string>, change?: 
     const timeout = setTimeout(() => setState((state) => ({ ...state, change: undefined })), change.duration)
     return () => clearTimeout(timeout)
   }, [change])
-  if (!views) return {}
-  return { style: { [layoutDurationVariable]: `${change?.duration ?? usualTransition}ms` }, change }
+  // A reference: the pieces already render when the view changes, they do not have to render again once they are in place
+  changeRef.current = change
+  if (!views) return { change: changeRef }
+  return { style: { [layoutDurationVariable]: `${change?.duration ?? usualTransition}ms` }, change: changeRef }
 }
 
 /** In milliseconds: when a piece makes room for another */
