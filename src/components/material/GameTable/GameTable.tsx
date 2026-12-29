@@ -9,6 +9,7 @@ import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../.
 import { useScreen } from '../../../hooks/useScreen'
 import { getItemFromContext } from '../../../locators'
 import { calculateBounds, getMouseBoundedPosition } from '../../../utilities/zoom-pan-pinch'
+import { useViewTransition, ViewChangeProvider } from '../../view'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
 import { DraggedItemProvider } from './DraggedItemProvider'
@@ -17,7 +18,6 @@ import { GameTableContext } from './GameTableContext'
 import { ItemSensor } from './ItemSensor'
 import { measureAtRest } from './measureAtRest'
 import { NoZoomScaleProvider, ZoomScaleProvider } from './ScaleContext'
-import { useViewTransition } from '../../view'
 import dropItemMove = MaterialMoveBuilder.dropItemMove
 
 export type GameTableProps = {
@@ -188,10 +188,12 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
       tableCss(tableWidth, tableHeight),
       enableZoom ? fontSizeCss(tableFontSize) : noZoomTableCss(tableWidth, tableHeight, vm, hm),
       perspective && perspectiveCss(perspective)
-    ]} {...props} style={{ ...props.style, ...viewTransition }}>
-      <GameMaterialDisplay boundaries={boundaries}>
-        {children}
-      </GameMaterialDisplay>
+    ]} {...props} style={{ ...props.style, ...viewTransition.style }}>
+      <ViewChangeProvider value={viewTransition.change}>
+        <GameMaterialDisplay boundaries={boundaries}>
+          {children}
+        </GameMaterialDisplay>
+      </ViewChangeProvider>
     </div>
   )
 

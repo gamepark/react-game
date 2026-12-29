@@ -17,7 +17,7 @@ export type GameContext<Game = any, Move = any, PlayerId extends number = number
   optionsSpec?: any
   animations?: Animations<Game, Move, PlayerId>
   tutorial?: TutorialDescription<Game, Move, PlayerId>
-  /** For a table that does not always show everything: what it shows at each moment of the game, and how it goes from one view to the next */
+  /** For a table that does not always show everything: what it shows at each moment of the game, and how it goes from one view to the next. See {@link GameViews} */
   views?: GameViews<View>
   scoring?: ScoringDescription<PlayerId>
   logs?: LogDescription<Move, PlayerId>,
