@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { MaterialContextRefContext, useAnimations, useLegalMoves, useMaterialContext, useUndo } from '../../../hooks'
 import { displayedItems, getItemLocator, ItemContext } from '../../../locators'
 import { gameContext } from '../../GameProvider'
+import { getDisplayedView, getGameView } from '../../view'
 import { MaterialGameAnimations } from '../animations'
 import { DraggableMaterial } from '../DraggableMaterial'
 import { useFocusContext } from './focus'
@@ -118,7 +119,7 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
         )
         const disabled = !legalMoves.some(move => description.canDrag(move, itemContext))
         const rawPositionDeps = locator?.getFullPositionDependencies(revealedItem.location, context)
-        const positionDeps = rawPositionDeps === undefined ? undefined : [rawPositionDeps, context.rules.game.view, gameOver, context.screen]
+        const positionDeps = rawPositionDeps === undefined ? undefined : [rawPositionDeps, getDisplayedView(context.rules), getGameView(context.rules), gameOver, context.screen]
         return <DraggableMaterial key={`${type}_${index}_${displayIndex}`}
                                   highlight={description.highlight(revealedItem, itemContext)}
                                   type={type} index={index} displayIndex={displayIndex} isFocused={isFocused}

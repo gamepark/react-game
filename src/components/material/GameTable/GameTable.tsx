@@ -9,6 +9,7 @@ import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../.
 import { useScreen } from '../../../hooks/useScreen'
 import { getItemFromContext } from '../../../locators'
 import { calculateBounds, getMouseBoundedPosition } from '../../../utilities/zoom-pan-pinch'
+import { useViewTransition, ViewChangeProvider } from '../../view'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
 import { DraggedItemProvider } from './DraggedItemProvider'
@@ -170,6 +171,8 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
     return () => document.removeEventListener('wheel', handler)
   }, [enableZoom])
 
+  const viewTransition = useViewTransition()
+
   // Memoized values
   const wrapperStyle = useMemo(() => getWrapperStyle(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
   const modifiers = useMemo(() => snapToCenter ? [snapCenterToCursor] : undefined, [snapToCenter])
@@ -185,10 +188,12 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
       tableCss(tableWidth, tableHeight),
       enableZoom ? fontSizeCss(tableFontSize) : noZoomTableCss(tableWidth, tableHeight, vm, hm),
       perspective && perspectiveCss(perspective)
-    ]} {...props}>
-      <GameMaterialDisplay boundaries={boundaries}>
-        {children}
-      </GameMaterialDisplay>
+    ]} {...props} style={{ ...props.style, ...viewTransition.style }}>
+      <ViewChangeProvider value={viewTransition.change}>
+        <GameMaterialDisplay boundaries={boundaries}>
+          {children}
+        </GameMaterialDisplay>
+      </ViewChangeProvider>
     </div>
   )
 

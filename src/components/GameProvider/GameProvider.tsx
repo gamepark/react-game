@@ -11,6 +11,7 @@ import { setupTranslation } from '../../utilities/translation.util'
 import { DefaultMaterialGameSounds } from '../material'
 import { isMaterialTutorial } from '../tutorial'
 import { wrapRulesWithTutorial } from '../tutorial/TutorialRulesWrapper'
+import { wrapRulesWithViews } from '../view'
 import { ConnectionStatusReporter } from './ConnectionStatusReporter'
 import { GameContext } from './GameContext'
 import { GameErrorBoundary } from './GameErrorBoundary'
@@ -42,6 +43,9 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
       wrapRulesWithTutorial(props.tutorial, props.Rules)
     }
   }, [props.tutorial, props.Rules])
+
+  // Before anything reads the state: the first view must be there when the table is drawn
+  if (props.views) wrapRulesWithViews(props.views, props.Rules)
 
   setGameOrientation(getGameOrientation(props))
 

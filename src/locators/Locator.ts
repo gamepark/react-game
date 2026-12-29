@@ -13,7 +13,15 @@ import {
 } from '@gamepark/rules-api'
 import { isEqual, sumBy, uniqWith } from 'es-toolkit'
 import { ComponentType } from 'react'
-import { DropAreaDescription, LocationDescription, LocationHelpProps, MaterialDescriptionRecord, ParentDropAreaDescription, Screen } from '../components'
+import {
+  DropAreaDescription,
+  LocationDescription,
+  LocationHelpProps,
+  MaterialDescriptionRecord,
+  ParentDropAreaDescription,
+  Screen,
+  ViewPath
+} from '../components'
 import { defaultOrigin, LocationOrigin, OriginType } from './LocationOrigin'
 
 export type SortFunction = ((item: MaterialItem) => number)
@@ -379,6 +387,30 @@ export class Locator<P extends number = number, M extends number = number, L ext
    */
   getPositionDependencies(_location: Location<P, L>, _context: MaterialContext<P, M, L, R, V>): unknown {
     return {}
+  }
+
+  /**
+   * When the view on the table changes (see {@link GameViews}), the items and the locations of this locator go straight to their new place.
+   * Override it for those that would cross the table: they can go out on one side and come back from the other, like on a carousel.
+   *
+   * An item hidden in the old view only enters, from `enter`.
+   *
+   * @example
+   * // The zones of the players turn: the one that goes from the left end to the right end goes round
+   * getViewPath(location, context, from, to) {
+   *   const before = slot(location.player, from), after = slot(location.player, to)
+   *   if (before === -1 && after === 1) return { exit: { x: -pitch }, enter: { x: pitch } }
+   *   if (before === 1 && after === -1) return { exit: { x: pitch }, enter: { x: -pitch } }
+   * }
+   *
+   * @param _location A location in this area
+   * @param _context Context of the game, in the new view
+   * @param _from The view the table leaves
+   * @param _to The view the table goes to
+   * @returns The way it goes, or undefined to go straight
+   */
+  getViewPath(_location: Location<P, L>, _context: MaterialContext<P, M, L, R, V>, _from: V | undefined, _to: V | undefined): ViewPath | undefined {
+    return undefined
   }
 
   /**

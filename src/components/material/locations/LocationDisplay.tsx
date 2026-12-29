@@ -3,6 +3,7 @@ import { Location, XYCoordinates } from '@gamepark/rules-api'
 import { forwardRef, HTMLAttributes, useMemo } from 'react'
 import { backgroundCss, borderRadiusCss, sizeCss, transformCss } from '../../../css'
 import { useMaterialContext } from '../../../hooks'
+import { layoutTransition, useViewPathAnimation } from '../../view'
 import { LocationDescription } from './LocationDescription'
 
 export type LocationDisplayProps<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number> = {
@@ -27,12 +28,17 @@ export const LocationDisplay = forwardRef<HTMLDivElement, LocationDisplayProps>(
     ? description.getPositionOnParent(location, context) ?? locator.getPositionOnParent(location, context)
     : undefined, [description, location, context, locator])
 
+  const transform = description.getLocationTransform(location, locationContext)
+  // When the view changes, the locator can send the location out on one side and bring it back from the other
+  const viewPathAnimation = useViewPathAnimation(transform.join(' '), ({ from, to }) => locator?.getViewPath(location, context, from, to))
+
   return (
     <div ref={ref}
          css={[
            absolute,
            positionOnParent && positionOnParentCss(positionOnParent),
-           transformCss(...description.getLocationTransform(location, locationContext)),
+           transformCss(...transform),
+           viewPathAnimation,
            sizeCss(width, height), image && backgroundCss(image), borderRadius && borderRadiusCss(borderRadius),
            description.getExtraCss(location, locationContext)
          ]}
@@ -46,6 +52,8 @@ LocationDisplay.displayName = 'LocationDisplay'
 
 const absolute = css`
   position: absolute;
+  /* Only while the view changes, see useViewTransition */
+  transition: ${layoutTransition(['transform', 'width', 'height'], '0s')};
 `
 
 const positionOnParentCss = ({ x, y }: XYCoordinates) => css`

@@ -291,7 +291,7 @@ const getTouchAction = (canPinchPage: boolean, isHeldToDrag?: boolean) => isHeld
 
 const transformTransition = css`
   > * {
-    transition: transform 0.2s ease-in-out;
+    transition: transform var(--gp-layout-duration, 0.2s) ease-in-out;
   }
 `
 

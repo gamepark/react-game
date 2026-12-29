@@ -8,8 +8,9 @@ import { LongPressCallbackReason, LongPressEventType, useLongPress } from 'use-l
 import { pointerCursorCss } from '../../../css'
 import { useDraggedItem, useMaterialContextRef, usePlay } from '../../../hooks'
 import { LocationFocusRef, useExpectedDropLocations, useItemLocations } from '../../../hooks/useItemLocations'
-import { ParentFace } from '../../../locators'
+import { getItemLocator, ParentFace } from '../../../locators'
 import { combineEventListeners } from '../../../utilities'
+import { useViewPathAnimation } from '../../view'
 import { toSingleRotation } from '../animations'
 import { ComponentSize } from '../ComponentDescription'
 import { LocationsMask } from '../locations'
@@ -47,6 +48,9 @@ export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
     return isDragging ? toSingleRotation(transform) : transform
   }, [description, item, itemContext, isDragging])
   const transformStyle = (dragTransform ? [dragTransform, ...itemTransform] : itemTransform).join(' ')
+  // When the view changes, the locator can send the item out on one side and bring it back from the other
+  const viewPathAnimation = useViewPathAnimation(itemTransform.join(' '), ({ from, to }) =>
+    getItemLocator(item, itemContext)?.getViewPath(item.location, itemContext, from, to))
   const hoverTransform = useMemo(() => description.getHoverTransform(item, itemContext).join(' '), [description, item, itemContext])
 
   const play = usePlay()
@@ -121,7 +125,7 @@ export const ItemDisplay = forwardRef<HTMLDivElement, ItemDisplayProps>((
                          backChildren={faceContent(ParentFace.Back)}
                          style={{ transform: transformStyle }}
                          data-rest-transform={dragTransform ? itemTransform.join(' ') : undefined}
-                         css={description.getItemExtraCss(item, itemContext)}>
+                         css={[description.getItemExtraCss(item, itemContext), !animation && !isDragging && viewPathAnimation]}>
         {faceContent(ParentFace.Front)}
       </MaterialComponent>
     </div>
