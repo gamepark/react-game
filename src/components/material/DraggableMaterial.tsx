@@ -247,6 +247,7 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
                  dragTransform={applyTransform ? dragTransform : undefined}
                  animation={animation}
                  highlight={highlight ?? (!draggedItem && (!disabled || onShortClickMove !== undefined || onLongClickMove !== undefined))}
+                 data-held-to-drag={isHeldToDrag || undefined}
                  {...props}
                  onShortClick={unselect ?? onShortClickMove} onLongClick={onLongClickMove}/>
     {!animation && menu && (menuAlwaysVisible || item.selected) &&
