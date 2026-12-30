@@ -18,6 +18,7 @@ import { GameTableContext } from './GameTableContext'
 import { ItemSensor } from './ItemSensor'
 import { measureAtRest } from './measureAtRest'
 import { NoZoomScaleProvider, ZoomScaleProvider } from './ScaleContext'
+import { TableSides } from '../../GameProvider/screen'
 import dropItemMove = MaterialMoveBuilder.dropItemMove
 
 export type GameTableProps = {
@@ -79,8 +80,13 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
     zoom,
     maxZoom,
     children,
+    // The other names that fitTable gives to the bounds: not for the HTML element
+    left: _left,
+    right: _right,
+    top: _top,
+    bottom: _bottom,
     ...props
-  }: Omit<GameTableProps, 'portrait'> = isPortrait ? { ...tableProps, ...portrait } : tableProps
+  }: Omit<GameTableProps, 'portrait'> & Partial<TableSides> = isPortrait ? { ...tableProps, ...portrait } : tableProps
   // Dimensions calculations
   const tableWidth = xMax - xMin
   const tableHeight = yMax - yMin

@@ -3,19 +3,20 @@ import { fitTable } from './fitTable'
 import { fitTableHeight } from './fitTableHeight'
 import { computeScreen, Screen } from './screen'
 
-const table = { left: -70, right: 70, top: -50, bottom: 30 }
+const table = { xMin: -70, xMax: 70, yMin: -50, yMax: 30 }
+const sides = { left: -70, right: 70, top: -50, bottom: 30 }
 const landscape = (width: number, height: number) => computeScreen('landscape', false, width, height, true)
 const getHeight = (screen: Screen) => fitTableHeight({ ratio: screen.ratio! }, 140)
 
 describe('fitTable', () => {
   it('gives the bounds of the game without a ratio', () => {
-    expect(fitTable({ orientation: 'landscape' }, { ...table, extraTop: 40, extraBottom: 20 })).toEqual(table)
+    expect(fitTable({ orientation: 'landscape' }, { ...table, extraTop: 40, extraBottom: 20 })).toEqual({ ...table, ...sides })
   })
 
-  it('gives the bounds of the game when nothing can grow', () => expect(fitTable(landscape(900, 780), table)).toEqual(table))
+  it('gives the bounds of the game when nothing can grow', () => expect(fitTable(landscape(900, 780), table)).toEqual({ ...table, ...sides }))
 
   it('is never smaller than the bounds of the game', () => {
-    expect(fitTable(landscape(1920, 900), { ...table, extraTop: 40 })).toEqual(table)
+    expect(fitTable(landscape(1920, 900), { ...table, extraTop: 40 })).toEqual({ ...table, ...sides })
   })
 
   it('only grows on the side that can', () => {
@@ -39,7 +40,7 @@ describe('fitTable', () => {
   })
 
   it('stops at the extras', () => {
-    expect(fitTable(landscape(800, 1000), { ...table, extraTop: 30, extraBottom: 10 })).toEqual({ ...table, top: -80, bottom: 40 })
+    expect(fitTable(landscape(800, 1000), { ...table, extraTop: 30, extraBottom: 10 })).toEqual({ ...table, ...sides, yMin: -80, yMax: 40, top: -80, bottom: 40 })
   })
 
   it('follows the margin of the table', () => {
@@ -50,7 +51,7 @@ describe('fitTable', () => {
 
   it('works in portrait', () => {
     const screen = computeScreen('any', true, 390, 700)
-    const { top, bottom } = fitTable(screen, { left: 0, right: 56, top: 0, bottom: 74, extraBottom: 50 })
+    const { top, bottom } = fitTable(screen, { xMin: 0, xMax: 56, yMin: 0, yMax: 74, extraBottom: 50 })
     expect(top).toBeCloseTo(0)
     expect(bottom).toBeCloseTo(fitTableHeight({ ratio: screen.ratio! }, 56))
   })
