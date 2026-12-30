@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countPages, getPageOffset, getSidePages, getSwipedPage, getSwipeShift } from './carouselPages'
+import { countPages, getHiddenCounts, getPageOffset, getSidePages, getSwipedPage, getSwipeShift } from './carouselPages'
 
 const row = { count: 7, visible: 3, gap: 8 }
 const toTheLeft = { ...row, gap: -8 }
@@ -24,6 +24,12 @@ describe('carousel pages', () => {
     expect(getSidePages(row, 2)).toEqual({ left: 1, right: undefined })
     expect(getSidePages(toTheLeft, 0)).toEqual({ left: 1, right: undefined })
     expect(getSidePages({ ...row, count: 3 }, 0)).toEqual({ left: undefined, right: undefined })
+  })
+
+  it('counts what is hidden on each side', () => {
+    expect([0, 1, 2].map((page) => getHiddenCounts(row, page))).toEqual([{ left: 0, right: 4 }, { left: 3, right: 1 }, { left: 4, right: 0 }])
+    expect(getHiddenCounts(toTheLeft, 0)).toEqual({ left: 4, right: 0 })
+    expect(getHiddenCounts({ ...row, count: 2 }, 0)).toEqual({ left: 0, right: 0 })
   })
 
   it('changes page with a long swipe, or a short and quick one', () => {

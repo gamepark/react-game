@@ -3,8 +3,8 @@ import { GridBoundaries, isSameLocationArea, Location, MaterialItem } from '@gam
 import { FC, useLayoutEffect, useRef, useState } from 'react'
 import { useMaterialContext } from '../../../../hooks'
 import { Carousel, getOriginDeltaPosition, hasCarousel, Locator, MaterialContext, OriginType } from '../../../../locators'
-import { CarouselArrow } from './CarouselArrow'
-import { getPageOffset, getSidePages, limitPage } from './carouselPages'
+import { CarouselArrow, countArrowWidth } from './CarouselArrow'
+import { getHiddenCounts, getPageOffset, getSidePages, limitPage } from './carouselPages'
 import { getTable, useCarouselSwipe } from './useCarouselSwipe'
 
 type Size = { width: number, height: number }
@@ -51,7 +51,7 @@ type CarouselDisplayProps = CarouselArea & { context: MaterialContext, boundarie
 
 const CarouselDisplay: FC<CarouselDisplayProps> = ({ location, locator, carousel, size, context, boundaries }) => {
   const areaRef = useRef<HTMLDivElement>(null)
-  const { visible, gap, page: askedPage, variable, arrowSize, Arrow = CarouselArrow } = carousel
+  const { visible, gap, page: askedPage, variable, arrowSize, showHiddenCount, Arrow } = carousel
 
   // The page asked by the game, until the player chooses another one
   const [state, setState] = useState<{ asked: number, chosen?: number }>({ asked: askedPage })
@@ -83,18 +83,25 @@ const CarouselDisplay: FC<CarouselDisplayProps> = ({ location, locator, carousel
   useCarouselSwipe({ areaRef, areaWidth: right - left, row: carousel, page, variable, showPage })
 
   const pages = getSidePages(carousel, page)
+  const hidden = getHiddenCounts(carousel, page)
   const arrowZ = carousel.z + arrowLift
+  // From the center of an arrow to the items or to the edge of the table
+  const arrowRoom = arrowSize * (showHiddenCount && !Arrow ? countArrowWidth / 2 + 0.1 : 0.6)
   const arrows = [
-    { side: 'left' as const, page: pages.left, x: Math.max(left - arrowSize * 0.6, arrowSize * 0.6) },
-    { side: 'right' as const, page: pages.right, x: Math.min(right + arrowSize * 0.6, tableWidth - arrowSize * 0.6) }
+    { side: 'left' as const, page: pages.left, x: Math.max(left - arrowRoom, arrowRoom) },
+    { side: 'right' as const, page: pages.right, x: Math.min(right + arrowRoom, tableWidth - arrowRoom) }
   ]
   return <>
     <div ref={areaRef} css={areaCss} style={{ left: `${left}em`, top: `${top - size.height / 2}em`, width: `${right - left}em`, height: `${size.height}em` }}/>
-    {arrows.map(({ side, page, x }) => page !== undefined &&
-      <div key={side} css={arrowCss} style={getArrowStyle(x, top, arrowZ, arrowSize)}>
-        <Arrow side={side} page={page} showPage={() => showPage(page)}/>
-      </div>
-    )}
+    {arrows.map(({ side, page, x }) => {
+      if (page === undefined) return null
+      const props = { side, page, hidden: hidden[side], showPage: () => showPage(page) }
+      return (
+        <div key={side} css={arrowCss} style={getArrowStyle(x, top, arrowZ, arrowSize)}>
+          {Arrow ? <Arrow {...props}/> : <CarouselArrow {...props} showHiddenCount={showHiddenCount}/>}
+        </div>
+      )
+    })}
   </>
 }
 

@@ -9,9 +9,13 @@ export const countPages = ({ count, visible }: CarouselRow) => Math.max(1, Math.
 
 export const limitPage = (row: CarouselRow, page: number) => Math.min(countPages(row) - 1, Math.max(0, page))
 
-/** How far the row is moved to show a page, in em. The last page ends with the last item: there is no hole after it */
+/** The index of the first item seen. The last page ends with the last item: there is no hole after it */
+const getFirstSeen = (row: CarouselRow, page: number) =>
+  Math.min(limitPage(row, page) * row.visible, Math.max(0, row.count - row.visible))
+
+/** How far the row is moved to show a page, in em */
 export const getPageOffset = (row: CarouselRow, page: number) => {
-  const first = Math.min(limitPage(row, page) * row.visible, Math.max(0, row.count - row.visible))
+  const first = getFirstSeen(row, page)
   return first ? -first * row.gap : 0
 }
 
@@ -20,6 +24,13 @@ export const getSidePages = (row: CarouselRow, page: number) => {
   const [left, right] = row.gap < 0 ? [page + 1, page - 1] : [page - 1, page + 1]
   const getPage = (page: number) => page === limitPage(row, page) ? page : undefined
   return { left: getPage(left), right: getPage(right) }
+}
+
+/** How many items are hidden on each side of the page that is shown */
+export const getHiddenCounts = (row: CarouselRow, page: number) => {
+  const before = getFirstSeen(row, page)
+  const after = Math.max(0, row.count - row.visible - before)
+  return row.gap < 0 ? { left: after, right: before } : { left: before, right: after }
 }
 
 /** In milliseconds: how long a row that is released would go on */

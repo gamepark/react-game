@@ -88,7 +88,13 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
   arrowSize = 4
 
   /**
-   * What to display instead of the usual arrows, which have the look of the buttons of the theme. It is centered where the arrow is.
+   * Whether the usual arrows say how many items are hidden on their side
+   */
+  showHiddenCount = false
+
+  /**
+   * What to display instead of the usual arrows, which have the look of the buttons of the theme. It is centered where the arrow is,
+   * and receives how many items are hidden on its side: {@link showHiddenCount} does not change it.
    */
   Arrow?: ComponentType<CarouselArrowProps>
 
@@ -134,10 +140,10 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
     const { x = 0, y = 0, z = 0 } = this.getCoordinates(location, context)
     const { x: gap = 0, z: gapZ = 0.05 } = this.getGap(location, context)
     const count = this.countListItems(location, context)
-    const { arrowSize, Arrow } = this
+    const { arrowSize, showHiddenCount, Arrow } = this
     return {
       count, visible, gap, x, y, z: z + Math.max(0, (count - 1) * gapZ),
-      page: this.getPage(location, context), variable: this.getCarouselVariable(location), arrowSize, Arrow
+      page: this.getPage(location, context), variable: this.getCarouselVariable(location), arrowSize, showHiddenCount, Arrow
     }
   }
 }
