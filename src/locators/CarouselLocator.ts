@@ -42,7 +42,14 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
   carouselFrom?: number
 
   /**
-   * Function to override to provide a {@link carouselFrom} that depends on the context
+   * Function to override to provide a {@link carouselFrom} that depends on the context. With `Infinity` there is never any page: the items
+   * only get closer, as in any list. For instance, to only have pages on a vertical screen:
+   *
+   * @example
+   * getCarouselFrom(_location: Location, { screen }: MaterialContext) {
+   *   return screen?.orientation === 'portrait' ? 6 : Infinity
+   * }
+   *
    * @param _location Location area of the items
    * @param _context Context of the game
    * @returns The number of items from which there are pages
@@ -99,7 +106,10 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
   Arrow?: ComponentType<CarouselArrowProps>
 
   /**
-   * @internal The css variable that moves the row of a location area. Changing it does not render the items
+   * The css variable that moves the row of a location area. Changing it does not render the items.
+   * The game can use it so that what it draws itself over the items follows them: `translateX(var(${variable}, 0em))`.
+   * @param location Location area of the items
+   * @returns The name of the variable
    */
   getCarouselVariable({ type, player, id, parent }: Location<P, L>): string {
     const area = [type, player, id, parent].map((value) => value === undefined ? '' : JSON.stringify(value)).join('-')
@@ -133,7 +143,20 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
     return { x: x * (pageSize - 1), y: 0 }
   }
 
-  /** @internal What the arrows and the swipe need */
+  /**
+   * What the arrows and the swipe need to know. It can be overridden to change any of it with the context, for instance the arrows:
+   *
+   * @example
+   * getCarousel(location: Location, context: MaterialContext) {
+   *   const carousel = super.getCarousel(location, context)
+   *   return carousel && { ...carousel, showHiddenCount: context.screen?.orientation === 'portrait' }
+   * }
+   *
+   * It does not place the items: {@link getMaxCount}, {@link getCarouselFrom} and {@link getGap} do both.
+   * @param location Location area of the items
+   * @param context Context of the game
+   * @returns The carousel, or undefined when all the items are seen
+   */
   getCarousel(location: Location<P, L>, context: MaterialContext<P, M, L, R, V>): Carousel | undefined {
     const visible = this.getPageSize(location, context)
     if (visible === undefined) return undefined

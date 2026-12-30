@@ -30,6 +30,10 @@ describe('CarouselLocator', () => {
     expect(getRow(6, settings)).toEqual({ gap: 8, pages: 4, width: 24 })
   })
 
+  it('never has pages with carouselFrom = Infinity', () => {
+    expect(getRow(7, { maxCount: 4, carouselFrom: Infinity })).toEqual({ gap: 4, pages: undefined, width: 24 })
+  })
+
   it('has no pages when everything is seen, even from carouselFrom', () => {
     expect(getRow(3, { maxCount: 4, carouselFrom: 2 }).pages).toBeUndefined()
   })
