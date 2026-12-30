@@ -24,7 +24,7 @@ export type CarouselArrowProps = {
  * @property x Center of the first item seen
  * @property y Center of the items
  * @property z Height of the last item
- * @property variable The css variable that moves the items. Changing it does not render them
+ * @property cssVariable The css variable that moves the items. Changing it does not render them
  * @property arrowSize Size of the arrows
  * @property showHiddenCount Whether the usual arrows say how many items are hidden on their side
  * @property Arrow What to display instead of the usual arrows
@@ -37,7 +37,7 @@ export type Carousel = {
   x: number
   y: number
   z: number
-  variable: string
+  cssVariable: string
   arrowSize: number
   showHiddenCount: boolean
   Arrow?: ComponentType<CarouselArrowProps>

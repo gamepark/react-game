@@ -137,17 +137,17 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
 
   /**
    * The css variable that moves the row of a location area. Changing it does not render the items.
-   * The game can use it so that what it draws itself over the items follows them: `translateX(var(${variable}, 0em))`.
+   * The game can use it so that what it draws itself over the items follows them: `translateX(var(${cssVariable}, 0em))`.
    * @param location Location area of the items
    * @returns The name of the variable
    */
-  getCarouselVariable({ type, player, id, parent }: Location<P, L>): string {
+  getCarouselCssVariable({ type, player, id, parent }: Location<P, L>): string {
     const area = [type, player, id, parent].map((value) => value === undefined ? '' : JSON.stringify(value)).join('-')
     return `--gp-carousel-${area.replace(/[^\w-]/g, '_')}`
   }
 
   private getCarouselShift(location: Location<P, L>): string {
-    return `translateX(var(${this.getCarouselVariable(location)}, 0em))`
+    return `translateX(var(${this.getCarouselCssVariable(location)}, 0em))`
   }
 
   placeItem(item: MaterialItem<P, L>, context: ItemContext<P, M, L, R, V>): string[] {
@@ -189,7 +189,7 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
     return {
       count, visible, gap, x, y, z: z + Math.max(0, (count - 1) * gapZ),
       page: this.getPage(location, context),
-      variable: this.getCarouselVariable(location),
+      cssVariable: this.getCarouselCssVariable(location),
       arrowSize: this.getArrowSize(location, context),
       showHiddenCount: this.getShowHiddenCount(location, context),
       Arrow: this.getArrow(location, context)

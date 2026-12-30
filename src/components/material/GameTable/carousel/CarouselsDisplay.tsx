@@ -16,7 +16,7 @@ export const CarouselsDisplay: FC<{ boundaries: GridBoundaries }> = ({ boundarie
   const context = useMaterialContext()
   return <>
     {getCarouselAreas(context).map((area) =>
-      <CarouselDisplay key={area.carousel.variable} {...area} context={context} boundaries={boundaries}/>)}
+      <CarouselDisplay key={area.carousel.cssVariable} {...area} context={context} boundaries={boundaries}/>)}
   </>
 }
 
@@ -51,7 +51,7 @@ type CarouselDisplayProps = CarouselArea & { context: MaterialContext, boundarie
 
 const CarouselDisplay: FC<CarouselDisplayProps> = ({ location, locator, carousel, size, context, boundaries }) => {
   const areaRef = useRef<HTMLDivElement>(null)
-  const { visible, gap, page: askedPage, variable, arrowSize, showHiddenCount, Arrow } = carousel
+  const { visible, gap, page: askedPage, cssVariable, arrowSize, showHiddenCount, Arrow } = carousel
 
   // The page asked by the game, until the player chooses another one
   const [state, setState] = useState<{ asked: number, chosen?: number }>({ asked: askedPage })
@@ -62,14 +62,14 @@ const CarouselDisplay: FC<CarouselDisplayProps> = ({ location, locator, carousel
   const offset = getPageOffset(carousel, page)
   // Before the browser draws: the first page shown does not slide
   useLayoutEffect(() => {
-    getTable(areaRef)?.style.setProperty(variable, `${offset}em`)
-  }, [variable, offset])
+    getTable(areaRef)?.style.setProperty(cssVariable, `${offset}em`)
+  }, [cssVariable, offset])
   useLayoutEffect(() => {
     const table = getTable(areaRef)
     return () => {
-      table?.style.removeProperty(variable)
+      table?.style.removeProperty(cssVariable)
     }
-  }, [variable])
+  }, [cssVariable])
 
   const { xMin, xMax, yMin, yMax } = boundaries
   const tableWidth = xMax - xMin
@@ -80,7 +80,7 @@ const CarouselDisplay: FC<CarouselDisplayProps> = ({ location, locator, carousel
   const last = first + gap * (visible - 1)
   const left = Math.min(first, last) - size.width / 2
   const right = Math.max(first, last) + size.width / 2
-  useCarouselSwipe({ areaRef, areaWidth: right - left, row: carousel, page, variable, showPage })
+  useCarouselSwipe({ areaRef, areaWidth: right - left, row: carousel, page, cssVariable, showPage })
 
   const pages = getSidePages(carousel, page)
   const hidden = getHiddenCounts(carousel, page)

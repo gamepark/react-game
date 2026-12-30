@@ -10,7 +10,7 @@ type CarouselSwipeOptions = {
   areaWidth: number
   row: CarouselRow
   page: number
-  variable: string
+  cssVariable: string
   showPage: (page: number) => void
 }
 
@@ -63,8 +63,8 @@ export const useCarouselSwipe = (options: CarouselSwipeOptions) => {
       if (swipe?.transition !== undefined) {
         if (swipe.transition) table.style.setProperty(layoutDurationVariable, swipe.transition)
         else table.style.removeProperty(layoutDurationVariable)
-        const { variable, row } = optionsRef.current
-        table.style.setProperty(variable, `${getPageOffset(row, page)}em`)
+        const { cssVariable, row } = optionsRef.current
+        table.style.setProperty(cssVariable, `${getPageOffset(row, page)}em`)
       }
       swipe = undefined
     }
@@ -95,8 +95,8 @@ export const useCarouselSwipe = (options: CarouselSwipeOptions) => {
       const time = timeStamp - swipe.last.time
       if (time > 0) swipe.speed = (clientX - swipe.last.x) / time
       swipe.last = { x: clientX, time: timeStamp }
-      const { variable, row, page } = optionsRef.current
-      table.style.setProperty(variable, `${(getPageOffset(row, page) + getSwipeShift(row, page, distance / swipe.em)).toFixed(2)}em`)
+      const { cssVariable, row, page } = optionsRef.current
+      table.style.setProperty(cssVariable, `${(getPageOffset(row, page) + getSwipeShift(row, page, distance / swipe.em)).toFixed(2)}em`)
     }
 
     const onPointerUp = ({ pointerId, clientX, timeStamp }: PointerEvent) => {
