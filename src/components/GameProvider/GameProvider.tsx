@@ -47,7 +47,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   // Before anything reads the state: the first view must be there when the table is drawn
   if (props.views) wrapRulesWithViews(props.views, props.Rules)
 
-  setGameOrientation(getGameOrientation(props))
+  setGameOrientation(getGameOrientation(props), props.fitToScreen)
 
   if (leavingForPlatform) return null
 

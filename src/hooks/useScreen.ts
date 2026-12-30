@@ -1,11 +1,11 @@
 import { createContext, useContext } from 'react'
 import { getScreen, Screen } from '../components/GameProvider/screen/screen'
 
-/** Both given by the GameProvider, the only one that listens to the window. They keep the same value until the player turns their phone, or the size of the screen changes */
+/** Both given by the GameProvider, the only one that listens to the window. They keep the same value until the player turns their phone, or the ratio of the screen changes */
 export const ScreenContext = createContext<Screen>(getScreen())
 export const IsPortraitContext = createContext(false)
 
-/** The screen the game is laid out for. The component renders again when the player turns their phone, or when the ratio of the screen changes */
+/** The screen the game is laid out for. The component renders again when the player turns their phone, or when its ratio changes */
 export const useScreen = (): Screen => useContext(ScreenContext)
 
 /**

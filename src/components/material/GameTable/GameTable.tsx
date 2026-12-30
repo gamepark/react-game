@@ -61,7 +61,10 @@ const disabledPanning = { disabled: true }
 const DraggingState = ({ children }: { children: (dragging: boolean) => ReactNode }) => children(useDraggedItem() !== undefined)
 
 export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
-  const isPortrait = useScreen().orientation === 'portrait'
+  const screen = useScreen()
+  const isPortrait = screen.orientation === 'portrait'
+  // The height of the table can follow the screen
+  const canChangeSize = screen.ratio !== undefined
   const {
     collisionAlgorithm,
     snapToCenter = true,
@@ -142,17 +145,17 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
   }, [enableZoom])
 
   // Another table when the player turns their phone: it is seen whole again
-  // A vertical table can also change height with the screen: when it was seen whole, it stays so
+  // A table can also change height with the screen: when it was seen whole, it stays so
   const shown = useRef({ isPortrait, minScale })
   useEffect(() => {
     const previous = shown.current
     shown.current = { isPortrait, minScale }
     if (!zoomRef.current) return
     const isTurned = previous.isPortrait !== isPortrait
-    const isResized = isPortrait && previous.minScale !== minScale
+    const isResized = canChangeSize && previous.minScale !== minScale
     const wasSeenWhole = zoomRef.current.instance.state.scale <= Math.max(previous.minScale, minScale) * 1.001
     if (isTurned || (isResized && wasSeenWhole)) zoomRef.current.centerView(minScale, 0)
-  }, [isPortrait, minScale])
+  }, [isPortrait, canChangeSize, minScale])
 
   // When in-app zoom is enabled, disable native zoom; otherwise allow pinch-to-zoom
   useEffect(() => {

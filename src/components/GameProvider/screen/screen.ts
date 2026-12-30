@@ -2,7 +2,7 @@ import { GameOrientation } from '../GameContext'
 
 /**
  * @property ratio Width of the screen divided by its height. It changes by steps, like the one of a vertical screen.
- * Only given to a game that also plays in portrait: a landscape game does not listen to the screen
+ * Only given to a game with `fitToScreen`: the others have a table of the same size on every horizontal screen
  */
 export type LandscapeScreen = { orientation: 'landscape', ratio?: number }
 
@@ -24,10 +24,9 @@ const getSteppedRatio = (width: number, height: number, step: number) => 1 / (Ma
 export const getGameOrientation = ({ orientation, portrait }: { orientation?: GameOrientation, portrait?: unknown }): GameOrientation =>
   orientation ?? (portrait ? 'any' : 'landscape')
 
-export const computeScreen = (gameOrientation: GameOrientation, isPortrait: boolean, width: number, height: number): Screen => {
-  if (gameOrientation === 'landscape') return landscapeScreen
-  if (gameOrientation === 'any' && !isPortrait) {
-    return width && height ? { orientation: 'landscape', ratio: getSteppedRatio(width, height, heightStep.landscape) } : landscapeScreen
+export const computeScreen = (gameOrientation: GameOrientation, isPortrait: boolean, width: number, height: number, fitToScreen = false): Screen => {
+  if (gameOrientation === 'landscape' || (gameOrientation === 'any' && !isPortrait)) {
+    return fitToScreen && width && height ? { orientation: 'landscape', ratio: getSteppedRatio(width, height, heightStep.landscape) } : landscapeScreen
   }
   if (!width || !height) return { orientation: 'portrait', ratio: 0.5 }
   return { orientation: 'portrait', ratio: getSteppedRatio(width, height, heightStep.portrait) }
@@ -37,6 +36,7 @@ export const computeScreen = (gameOrientation: GameOrientation, isPortrait: bool
  * The screen is kept outside of React: the durations of the animations depend on the locators, and they are computed in the store.
  */
 let gameOrientation: GameOrientation = 'landscape'
+let fitsToScreen = false
 let screen: Screen = landscapeScreen
 let portraitInterface = false
 const listeners = new Set<() => void>()
@@ -46,11 +46,14 @@ export const computePortraitInterface = (gameOrientation: GameOrientation, isPor
 
 const isWindowPortrait = () => typeof window !== 'undefined' && window.matchMedia('(orientation: portrait)').matches
 
+/** The table of a landscape game is the same on every screen, unless the game wants to fit to it */
+const dependsOnScreen = () => gameOrientation !== 'landscape' || fitsToScreen
+
 /** The media query is the one of the CSS. The root element gives the size of the page, which neither the native zoom nor the keyboard changes */
 const readScreen = (): Screen => {
-  if (gameOrientation === 'landscape' || typeof window === 'undefined') return landscapeScreen
+  if (!dependsOnScreen() || typeof window === 'undefined') return landscapeScreen
   const { clientWidth, clientHeight } = document.documentElement
-  return computeScreen(gameOrientation, isWindowPortrait(), clientWidth, clientHeight)
+  return computeScreen(gameOrientation, isWindowPortrait(), clientWidth, clientHeight, fitsToScreen)
 }
 
 const isSameScreen = (a: Screen, b: Screen) => a.orientation === b.orientation && a.ratio === b.ratio
@@ -64,10 +67,11 @@ const updateScreen = () => {
   listeners.forEach(listener => listener())
 }
 
-/** Called by the GameProvider before anything reads the screen. A landscape game never listens to it */
-export const setGameOrientation = (orientation: GameOrientation) => {
-  if (orientation === gameOrientation) return
+/** Called by the GameProvider before anything reads the screen. A landscape game only listens to it with `fitToScreen` */
+export const setGameOrientation = (orientation: GameOrientation, fitToScreen = false) => {
+  if (orientation === gameOrientation && fitToScreen === fitsToScreen) return
   gameOrientation = orientation
+  fitsToScreen = fitToScreen
   screen = readScreen()
   portraitInterface = computePortraitInterface(gameOrientation, isWindowPortrait())
 }
@@ -80,7 +84,7 @@ export const isPortraitInterface = () => portraitInterface
 export const isPortraitGame = () => gameOrientation !== 'landscape'
 
 export const listenToScreen = (listener: () => void) => {
-  if (gameOrientation === 'landscape') return () => {}
+  if (!dependsOnScreen()) return () => {}
   if (!listeners.size) window.addEventListener('resize', updateScreen)
   listeners.add(listener)
   // The phone may have been turned since the last render
