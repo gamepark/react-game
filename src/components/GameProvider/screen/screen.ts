@@ -1,6 +1,10 @@
 import { GameOrientation } from '../GameContext'
 
-export type LandscapeScreen = { orientation: 'landscape' }
+/**
+ * @property ratio Width of the screen divided by its height. It changes by steps, like the one of a vertical screen.
+ * Only given to a game that also plays in portrait: a landscape game does not listen to the screen
+ */
+export type LandscapeScreen = { orientation: 'landscape', ratio?: number }
 
 /** @property ratio Width of the screen divided by its height. It changes by steps, so that a bar of the browser does not move the table */
 export type PortraitScreen = { orientation: 'portrait', ratio: number }
@@ -10,19 +14,23 @@ export type Screen = LandscapeScreen | PortraitScreen
 
 const landscapeScreen: Screen = { orientation: 'landscape' }
 
-/** The step of the height of the screen, in parts of its width */
-const heightStep = 0.04
+/** The step of the height of the screen, in parts of its width. A horizontal screen is not as high, so its steps are smaller */
+const heightStep = { portrait: 0.04, landscape: 0.01 }
+
+/** Rounded down: the table never gets higher than the screen */
+const getSteppedRatio = (width: number, height: number, step: number) => 1 / (Math.max(1, Math.floor(height / width / step + 1e-6)) * step)
 
 /** What the game is laid out for: a game that gives a portrait layout plays either way */
 export const getGameOrientation = ({ orientation, portrait }: { orientation?: GameOrientation, portrait?: unknown }): GameOrientation =>
   orientation ?? (portrait ? 'any' : 'landscape')
 
 export const computeScreen = (gameOrientation: GameOrientation, isPortrait: boolean, width: number, height: number): Screen => {
-  if (gameOrientation === 'landscape' || (gameOrientation === 'any' && !isPortrait)) return landscapeScreen
+  if (gameOrientation === 'landscape') return landscapeScreen
+  if (gameOrientation === 'any' && !isPortrait) {
+    return width && height ? { orientation: 'landscape', ratio: getSteppedRatio(width, height, heightStep.landscape) } : landscapeScreen
+  }
   if (!width || !height) return { orientation: 'portrait', ratio: 0.5 }
-  // Rounded down: the table never gets higher than the screen
-  const steps = Math.max(1, Math.floor(height / width / heightStep + 1e-6))
-  return { orientation: 'portrait', ratio: 1 / (steps * heightStep) }
+  return { orientation: 'portrait', ratio: getSteppedRatio(width, height, heightStep.portrait) }
 }
 
 /*
@@ -45,8 +53,7 @@ const readScreen = (): Screen => {
   return computeScreen(gameOrientation, isWindowPortrait(), clientWidth, clientHeight)
 }
 
-const isSameScreen = (a: Screen, b: Screen) =>
-  a.orientation === b.orientation && (a.orientation === 'landscape' || a.ratio === (b as PortraitScreen).ratio)
+const isSameScreen = (a: Screen, b: Screen) => a.orientation === b.orientation && a.ratio === b.ratio
 
 const updateScreen = () => {
   const next = readScreen()
