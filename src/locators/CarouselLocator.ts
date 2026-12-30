@@ -1,37 +1,34 @@
 import { Location, MaterialItem, XYCoordinates } from '@gamepark/rules-api'
 import { ComponentType } from 'react'
+import { Carousel, CarouselArrowProps, WithCarousel } from './Carousel'
 import { ListLocator } from './ListLocator'
 import { ItemContext, LocationContext, MaterialContext } from './Locator'
 
 /**
- * @property side Where the arrow is
- * @property page The page it shows, from 0
- * @property showPage Shows this page
- */
-export type CarouselArrowProps = {
-  side: 'left' | 'right'
-  page: number
-  showPage: () => void
-}
-
-/**
- * This Locator places items in a row that is too wide for the table, and shows it page by page: with an arrow on each side where there is
- * another page, or by sliding the row. It is a {@link ListLocator} without any arrow when everything can be seen.
+ * A {@link ListLocator} that shows its items page by page when there are too many of them: with an arrow on each side where there is another
+ * page, or by sliding the row.
  *
- * The {@link coordinates} are the ones of the first item seen. The row is horizontal: only `gap.x` counts, and it can be negative.
+ * {@link maxCount} is the place there is, in number of items, as in any list. Without it, there is never any page. With more items than that:
+ * - by default, there are pages of {@link maxCount} items.
+ * - with {@link carouselFrom}, the items first get closer to fill in the same space, as in any list. The pages only begin at that number.
+ *
+ * The {@link coordinates} are the ones of the first item seen. The row is horizontal: with pages only `gap.x` counts, and it can be negative.
  * What is laid on the items (see {@link parentItemType}) moves with them, but the row itself cannot be on another item.
  *
  * The items of the other pages are not hidden, they are further in the row: it must go up to the edges of the screen. To only have it on a
- * vertical screen, put it in the `portrait` locators of the game.
+ * vertical screen, put it in the `portrait` locators of the game. It also suits a hand of cards there, instead of a {@link HandLocator}: when
+ * the cards can be played, they must be held first (see {@link MaterialDescription.isHeldToDrag}) so that a finger can slide the row.
  *
  * @example
  * class ShopLocator extends CarouselLocator {
  *   coordinates = { x: -20, y: 10 }
  *   gap = { x: 8 }
- *   visible = 4
+ *   maxCount = 4
+ *   carouselFrom = 6
  * }
  */
-export class CarouselLocator<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number> extends ListLocator<P, M, L, R, V> {
+export class CarouselLocator<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>
+  extends ListLocator<P, M, L, R, V> implements WithCarousel<P, M, L, R, V> {
 
   constructor(clone?: Partial<CarouselLocator>) {
     super()
@@ -39,18 +36,28 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
   }
 
   /**
-   * How many items are seen at once
+   * The number of items from which there are pages. Under it, the items get closer to fill in the place of {@link maxCount} items.
+   * By default, there are pages as soon as there are more items than {@link maxCount}.
    */
-  visible = 1
+  carouselFrom?: number
 
   /**
-   * Function to override to provide a {@link visible} that depends on the context
+   * Function to override to provide a {@link carouselFrom} that depends on the context
    * @param _location Location area of the items
    * @param _context Context of the game
-   * @returns How many items are seen at once
+   * @returns The number of items from which there are pages
    */
-  getVisible(_location: Location<P, L>, _context: MaterialContext<P, M, L, R, V>): number {
-    return this.visible
+  getCarouselFrom(_location: Location<P, L>, _context: MaterialContext<P, M, L, R, V>): number | undefined {
+    return this.carouselFrom
+  }
+
+  /** How many items there are in a page. Undefined when there are no pages */
+  private getPageSize(location: Location<P, L>, context: MaterialContext<P, M, L, R, V>): number | undefined {
+    const maxCount = this.getMaxCount(location, context)
+    if (maxCount === undefined) return undefined
+    const pageSize = Math.max(1, maxCount)
+    const count = this.countListItems(location, context)
+    return count > pageSize && count >= (this.getCarouselFrom(location, context) ?? 0) ? pageSize : undefined
   }
 
   /**
@@ -72,7 +79,7 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
    * @returns The page, from 0
    */
   getPageOf(index: number, location: Location<P, L>, context: MaterialContext<P, M, L, R, V>): number {
-    return Math.floor(index / this.getVisible(location, context))
+    return Math.floor(index / (this.getPageSize(location, context) ?? Infinity))
   }
 
   /**
@@ -107,15 +114,30 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
     return this.getLocationIndex(location, context) === undefined ? transform : [this.getCarouselShift(location), ...transform]
   }
 
-  /** The gap never gets smaller: there are other pages instead */
-  getMaxGap() {
-    return {}
+  /** With pages, the gap does not get smaller */
+  getMaxGap(location: Location<P, L>, context: MaterialContext<P, M, L, R, V>) {
+    return this.getPageSize(location, context) === undefined ? super.getMaxGap(location, context) : {}
   }
 
-  /** The area is what is seen of the row */
+  /** With pages, the area is what is seen of the row */
   getCurrentMaxGap(location: Location<P, L>, context: MaterialContext<P, M, L, R, V>): XYCoordinates {
+    const pageSize = this.getPageSize(location, context)
+    if (pageSize === undefined) return super.getCurrentMaxGap(location, context)
     const { x = 0 } = this.getGap(location, context)
-    const count = Math.min(this.countListItems(location, context), this.getVisible(location, context))
-    return { x: x * Math.max(0, count - 1), y: 0 }
+    return { x: x * (pageSize - 1), y: 0 }
+  }
+
+  /** @internal What the arrows and the swipe need */
+  getCarousel(location: Location<P, L>, context: MaterialContext<P, M, L, R, V>): Carousel | undefined {
+    const visible = this.getPageSize(location, context)
+    if (visible === undefined) return undefined
+    const { x = 0, y = 0, z = 0 } = this.getCoordinates(location, context)
+    const { x: gap = 0, z: gapZ = 0.05 } = this.getGap(location, context)
+    const count = this.countListItems(location, context)
+    const { arrowSize, Arrow } = this
+    return {
+      count, visible, gap, x, y, z: z + Math.max(0, (count - 1) * gapZ),
+      page: this.getPage(location, context), variable: this.getCarouselVariable(location), arrowSize, Arrow
+    }
   }
 }
