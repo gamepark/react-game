@@ -95,15 +95,45 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
   arrowSize = 4
 
   /**
+   * Function to override to provide {@link arrowSize} depending on the context
+   * @param _location Location area of the items
+   * @param _context Context of the game
+   * @returns The size of the arrows, in em on the table
+   */
+  getArrowSize(_location: Location<P, L>, _context: MaterialContext<P, M, L, R, V>): number {
+    return this.arrowSize
+  }
+
+  /**
    * Whether the usual arrows say how many items are hidden on their side
    */
   showHiddenCount = false
+
+  /**
+   * Function to override to provide {@link showHiddenCount} depending on the context
+   * @param _location Location area of the items
+   * @param _context Context of the game
+   * @returns Whether the usual arrows say how many items are hidden on their side
+   */
+  getShowHiddenCount(_location: Location<P, L>, _context: MaterialContext<P, M, L, R, V>): boolean {
+    return this.showHiddenCount
+  }
 
   /**
    * What to display instead of the usual arrows, which have the look of the buttons of the theme. It is centered where the arrow is,
    * and receives how many items are hidden on its side: {@link showHiddenCount} does not change it.
    */
   Arrow?: ComponentType<CarouselArrowProps>
+
+  /**
+   * Function to override to provide {@link Arrow} depending on the context
+   * @param _location Location area of the items
+   * @param _context Context of the game
+   * @returns What to display instead of the usual arrows, or undefined to keep them
+   */
+  getArrow(_location: Location<P, L>, _context: MaterialContext<P, M, L, R, V>): ComponentType<CarouselArrowProps> | undefined {
+    return this.Arrow
+  }
 
   /**
    * The css variable that moves the row of a location area. Changing it does not render the items.
@@ -144,15 +174,8 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
   }
 
   /**
-   * What the arrows and the swipe need to know. It can be overridden to change any of it with the context, for instance the arrows:
-   *
-   * @example
-   * getCarousel(location: Location, context: MaterialContext) {
-   *   const carousel = super.getCarousel(location, context)
-   *   return carousel && { ...carousel, showHiddenCount: context.screen?.orientation === 'portrait' }
-   * }
-   *
-   * It does not place the items: {@link getMaxCount}, {@link getCarouselFrom} and {@link getGap} do both.
+   * What the arrows and the swipe need to know. Everything in it has its own function to override. Overriding this one is only for a game that
+   * places the items itself: it does not place them.
    * @param location Location area of the items
    * @param context Context of the game
    * @returns The carousel, or undefined when all the items are seen
@@ -163,10 +186,13 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
     const { x = 0, y = 0, z = 0 } = this.getCoordinates(location, context)
     const { x: gap = 0, z: gapZ = 0.05 } = this.getGap(location, context)
     const count = this.countListItems(location, context)
-    const { arrowSize, showHiddenCount, Arrow } = this
     return {
       count, visible, gap, x, y, z: z + Math.max(0, (count - 1) * gapZ),
-      page: this.getPage(location, context), variable: this.getCarouselVariable(location), arrowSize, showHiddenCount, Arrow
+      page: this.getPage(location, context),
+      variable: this.getCarouselVariable(location),
+      arrowSize: this.getArrowSize(location, context),
+      showHiddenCount: this.getShowHiddenCount(location, context),
+      Arrow: this.getArrow(location, context)
     }
   }
 }

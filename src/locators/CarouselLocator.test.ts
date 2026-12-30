@@ -34,6 +34,17 @@ describe('CarouselLocator', () => {
     expect(getRow(7, { maxCount: 4, carouselFrom: Infinity })).toEqual({ gap: 4, pages: undefined, width: 24 })
   })
 
+  it('has arrows that depend on the context', () => {
+    class Row extends CarouselLocator {
+      maxCount = 2
+      countItems = () => 5
+      getArrowSize = () => 6
+      getShowHiddenCount = () => true
+    }
+    expect(new Row().getCarousel(location, context)).toMatchObject({ arrowSize: 6, showHiddenCount: true })
+    expect(new CarouselLocator({ maxCount: 2, countItems: () => 5 }).getCarousel(location, context)).toMatchObject({ arrowSize: 4, showHiddenCount: false })
+  })
+
   it('has no pages when everything is seen, even from carouselFrom', () => {
     expect(getRow(3, { maxCount: 4, carouselFrom: 2 }).pages).toBeUndefined()
   })
