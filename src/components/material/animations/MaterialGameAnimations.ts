@@ -186,7 +186,7 @@ export class MaterialGameAnimations<P extends number = number, M extends number 
       }
     }
     // Check if default builder has any configuration
-    if (this._defaultBuilder.durationSeconds !== undefined || typeof this._defaultBuilder.trajectoryConfig === 'function' || this._defaultBuilder.trajectoryConfig.elevation !== undefined) {
+    if (this._defaultBuilder.hasDuration || typeof this._defaultBuilder.trajectoryConfig === 'function' || this._defaultBuilder.trajectoryConfig.elevation !== undefined) {
       return this._defaultBuilder
     }
     return undefined

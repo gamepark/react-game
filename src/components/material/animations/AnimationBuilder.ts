@@ -15,6 +15,12 @@ export type AnimationPredicate<P extends number = number, M extends number = num
   (move: MaterialMove<P, M, L, R, V>, context: MaterialAnimationContext<P, M, L>) => boolean
 
 /**
+ * A duration in milliseconds that depends on the move, for instance on how many items it moves.
+ */
+export type AnimationDuration<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number> =
+  (move: MaterialMove<P, M, L, R, V>, context: MaterialAnimationContext<P, M, L, R, V>) => number
+
+/**
  * Fluent builder for configuring animations.
  * Use this to define duration, sound, and trajectory for animations.
  */
@@ -24,8 +30,8 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
   /** @internal Predicates to match moves */
   readonly predicates: AnimationPredicate<P, M, L, R, V>[] = []
 
-  /** @internal Duration in seconds */
-  private _duration?: number
+  /** @internal Duration in milliseconds, or how to compute it */
+  private _duration?: number | AnimationDuration<P, M, L, R, V>
 
   /** @internal Sound configuration */
   private _sound?: string | MaterialSoundConfig | false
@@ -39,6 +45,9 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
   /** @internal Custom item animation function */
   private _itemAnimation?: (context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>, boundaries: GridBoundaries) => Interpolation<Theme>
 
+  /** @internal What is added to the item animation */
+  private _extraCss?: (context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>) => Interpolation<Theme>
+
   /**
    * Add a predicate to filter which moves this configuration applies to.
    * All predicates must return true for the configuration to apply.
@@ -50,18 +59,31 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
 
   /**
    * Set the animation duration in milliseconds.
-   * @param ms Duration in milliseconds
+   * @param duration Duration in milliseconds, or a function that returns it for each move
+   *
+   * @example
+   * ```ts
+   * // The more cards, the longer
+   * animations.configure(isMoveItemsAtOnce).duration(move => isMoveItemsAtOnce(move) ? 500 + move.indexes.length * 100 : 500)
+   * ```
    */
-  duration(ms: number): this {
-    this._duration = ms / 1000
+  duration(duration: number | AnimationDuration<P, M, L, R, V>): this {
+    this._duration = duration
     return this
   }
 
   /**
-   * Get the configured duration in seconds.
+   * Get the configured duration in seconds. Undefined when it depends on the move: see {@link hasDuration}.
    */
   get durationSeconds(): number | undefined {
-    return this._duration
+    return typeof this._duration === 'number' ? this._duration / 1000 : undefined
+  }
+
+  /**
+   * Whether a duration is configured, fixed or computed for each move.
+   */
+  get hasDuration(): boolean {
+    return this._duration !== undefined
   }
 
   /**
@@ -87,6 +109,27 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    */
   itemAnimation(fn: (context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>, boundaries: GridBoundaries) => Interpolation<Theme>): this {
     this._itemAnimation = fn
+    return this
+  }
+
+  /**
+   * Add some CSS to the animation of each item that the move animates, without replacing its way.
+   * It is applied on the wrapper of the item: `> *` is the item that the animation moves, and `> * > *` the wrapper of its content,
+   * which can have an animation of its own meanwhile. The other items that the move displaces also receive it: return undefined to leave them as they are.
+   * @param fn Function that returns the CSS to add for each item
+   *
+   * @example
+   * ```ts
+   * // The cards swing on their way
+   * animations.configure(isToLocation(LocationType.Table)).extraCss(() => css`
+   *   > * > * {
+   *     animation: ${swing} 0.5s infinite;
+   *   }
+   * `)
+   * ```
+   */
+  extraCss(fn: (context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>) => Interpolation<Theme>): this {
+    this._extraCss = fn
     return this
   }
 
@@ -223,19 +266,22 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * @internal
    */
   getDuration(move: MaterialMove<P, M, L, R, V>, context: MaterialGameAnimationContext<P, M, L, R, V>): number {
+    const duration = typeof this._duration === 'function'
+      ? this._duration(move, { ...this.getMaterialContext(context), action: context.action }) / 1000
+      : this.durationSeconds
     if (this._postMove) {
       // Post-move animation: only return duration during AFTER_MOVE step
       if (context.step !== AnimationStep.AFTER_MOVE) return 0
-      return this._duration ?? 1
+      return duration ?? 1
     }
     // A move that is not an item displacement (start rule, custom move, local move…) has no "from" and no
     // "to": it is a pure pause in the timeline. It must be spent once, on the way in — the reducer asks for a
     // duration again at AFTER_MOVE and, on an undo, at BEFORE_UNDO / AFTER_UNDO, and answering the same
     // duration every time would play the pause two to four times over. `postMove()` is how a game asks for
     // that pause on the way out instead.
-    if (move.kind !== MoveKind.ItemMove) return context.step === AnimationStep.BEFORE_MOVE ? this._duration ?? 0 : 0
+    if (move.kind !== MoveKind.ItemMove) return context.step === AnimationStep.BEFORE_MOVE ? duration ?? 0 : 0
     const trajectory = typeof this._trajectory === 'function' ? {} : this._trajectory
-    return new MaterialAnimationsWithTrajectory<P, M, L, R, V>(this._duration, trajectory).getDuration(move, context)
+    return new MaterialAnimationsWithTrajectory<P, M, L, R, V>(duration, trajectory).getDuration(move, context)
   }
 
   /**
@@ -243,11 +289,18 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * @internal
    */
   getItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>, boundaries: GridBoundaries): Interpolation<Theme> {
+    const itemAnimation = this.getBaseItemAnimation(context, animation, boundaries)
+    // An item without any animation keeps none
+    const extraCss = itemAnimation && this._extraCss?.(context, animation)
+    return extraCss ? [itemAnimation, extraCss] : itemAnimation
+  }
+
+  private getBaseItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>, boundaries: GridBoundaries): Interpolation<Theme> {
     if (this._itemAnimation) {
       return this._itemAnimation(context, animation, boundaries)
     }
     const trajectory = typeof this._trajectory === 'function' ? this._trajectory(context, animation.move) : this._trajectory
-    return new MaterialAnimationsWithTrajectory<P, M, L>(this._duration, trajectory).getItemAnimation(context, animation, boundaries)
+    return new MaterialAnimationsWithTrajectory<P, M, L>(this.durationSeconds, trajectory).getItemAnimation(context, animation, boundaries)
   }
 }
 
