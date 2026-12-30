@@ -1,11 +1,12 @@
 import { Interpolation, Theme } from '@emotion/react'
 import { Animation } from '@gamepark/react-client'
-import { CreateItem, MaterialRulesCreator, RollItem } from '@gamepark/rules-api'
+import { isRoll, MaterialRulesCreator, RollItem, RollItemsAtOnce } from '@gamepark/rules-api'
 import { ItemContext } from '../../../locators'
 import { ItemAnimations } from './ItemAnimations'
 import { MaterialGameAnimationContext } from './MaterialGameAnimations'
 import { transformItem } from './transformItem.util'
 
+/** An item that rolls, or several items rolling together: each one spins to its own result */
 export class RollItemAnimations<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>
   extends ItemAnimations<P, M, L, R, V> {
 
@@ -13,17 +14,19 @@ export class RollItemAnimations<P extends number = number, M extends number = nu
     super()
   }
 
-  override getPreDuration(_move: CreateItem<P, M, L>, _context: MaterialGameAnimationContext<P, M, L, R, V>): number {
+  override getPreDuration(_move: RollItem<P, M, L> | RollItemsAtOnce<P, M, L>, _context: MaterialGameAnimationContext<P, M, L, R, V>): number {
     return this.duration
   }
 
-  getItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<RollItem<P, M, L>>): Interpolation<Theme> {
-    if (animation.move.itemType === context.type && animation.move.itemIndex === context.index) {
+  getItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<RollItem<P, M, L> | RollItemsAtOnce<P, M, L>>): Interpolation<Theme> {
+    const { move } = animation
+    if (move.itemType !== context.type) return
+    if (isRoll(move) ? move.itemIndex === context.index : move.indexes.includes(context.index)) {
       return this.getRolledItemAnimation(context, animation)
     }
   }
 
-  getRolledItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<RollItem<P, M, L>>): Interpolation<Theme> {
+  getRolledItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<RollItem<P, M, L> | RollItemsAtOnce<P, M, L>>): Interpolation<Theme> {
     const { type, rules, material, player, index } = context
     const description = material[type]
     const Rules = rules.constructor as MaterialRulesCreator<P, M, L, R, V>
