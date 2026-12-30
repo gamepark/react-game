@@ -28,23 +28,8 @@ describe('computeScreen', () => {
     expect(computeScreen('any', true, 390, 844).orientation).toBe('portrait')
   })
 
-  it('gives the ratio of a horizontal screen to a game that fits to it, never under the real one', () => {
-    for (const orientation of ['landscape', 'any'] as const) for (const [width, height] of [[1280, 720], [900, 780], [900, 700], [844, 390]]) {
-      const { ratio } = computeScreen(orientation, false, width, height, true)
-      expect(ratio).toBeGreaterThanOrEqual(width / height - 1e-6)
-      expect(ratio).toBeLessThan(width / height * 1.03)
-    }
-  })
-
-  it('stays in landscape for a landscape game that fits to the screen', () => {
-    expect(computeScreen('landscape', true, 390, 844, true).orientation).toBe('landscape')
-  })
-
-  it('has no ratio while the page has no size', () => expect(computeScreen('any', false, 0, 0, true)).toEqual(landscape))
-
   it('changes by steps: a few pixels do not move the table', () => {
     expect(computeScreen('any', true, 390, 664)).toEqual(computeScreen('any', true, 390, 668))
-    expect(computeScreen('any', false, 1280, 720, true)).toEqual(computeScreen('any', false, 1280, 723, true))
   })
 
   it('is always portrait for a portrait game', () => expect(computeScreen('portrait', false, 1600, 900).orientation).toBe('portrait'))

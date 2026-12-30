@@ -26,12 +26,6 @@ export type GameContext<Game = any, Move = any, PlayerId extends number = number
   // When not set: 'any' for a game with a portrait layout, landscape for the others
   orientation?: GameOrientation
   /**
-   * For a table that changes size with a horizontal screen, for instance higher when the screen is almost square: the {@link Screen} has
-   * a ratio in landscape too, and the items are placed again when it changes. See {@link fitTableHeight}.
-   * Not needed in portrait, where the ratio is always there.
-   */
-  fitToScreen?: boolean
-  /**
    * What changes when the screen is held vertically: the locators, and the material when it must have another size or look.
    * Only the types given here are replaced. Read them from the {@link MaterialContext}, never from an imported instance.
    */
