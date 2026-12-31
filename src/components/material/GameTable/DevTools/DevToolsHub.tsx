@@ -6,20 +6,26 @@ import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons/faFloppyDisk'
 import { faMoon } from '@fortawesome/free-solid-svg-icons/faMoon'
 import { faStar } from '@fortawesome/free-solid-svg-icons/faStar'
 import { faSun } from '@fortawesome/free-solid-svg-icons/faSun'
+import { faWindowMaximize } from '@fortawesome/free-solid-svg-icons/faWindowMaximize'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { CSSProperties, FC, PropsWithChildren, useCallback, useContext, useRef, useState } from 'react'
+import { FC, PropsWithChildren, useCallback, useContext, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { gameContext } from '../../../GameProvider/GameContext'
 import {
-  anchorCss, backdropCss, dayThemeCss, fabCss, flashCss, headerLogoCss, hubCss, logoCss, mainMenuCss, menuChevronCss, menuItemActiveCss,
-  menuItemCss, menuItemLabelCss, menuListCss, nightThemeCss, panelHeaderCss, panelTitleCss, subPanelCss, themeBtnCss
+  anchorCss, backdropCss, dayThemeCss, fabCss, fabDraggingCss, flashCss, headerLogoCss, hubCss, logoCss, mainMenuCss, menuChevronCss,
+  menuItemActiveCss, menuItemCss, menuItemLabelCss, menuListCss, nightThemeCss, panelHeaderCss, panelTitleCss, subPanelCss, themeBtnCss
 } from './devtools.css'
+import { DialogPreview } from './DialogPreview'
+import { DialogsGallery } from './DialogsGallery'
+import { DialogsPanel } from './DialogsPanel'
 import { ExportPanel } from './ExportPanel'
 import { GamePanel } from './GamePanel'
+import { DialogPreviewId } from './previewState'
 import { useReloadOnReplay } from './replayGame'
 import { SaveLoadPanel } from './SaveLoadPanel'
 import { useDevToolsTheme } from './useDevToolsTheme'
+import { useHubPosition } from './useHubPosition'
 
 export type GameOption = {
   key: string
@@ -27,7 +33,7 @@ export type GameOption = {
   type: 'boolean'
 }
 
-type MenuId = 'game' | 'save' | 'export' | 'custom'
+type MenuId = 'game' | 'save' | 'export' | 'dialogs' | 'custom'
 
 type DevToolsHubProps = PropsWithChildren<{
   fabBottom?: string
@@ -49,6 +55,10 @@ export const DevToolsHub: FC<DevToolsHubProps> = ({ children, fabBottom = '1em',
   const [flash, setFlash] = useState<string | null>(null)
   const flashTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { theme, toggleTheme } = useDevToolsTheme()
+  const { anchorStyle, hubStyle, dragging, dragProps } = useHubPosition(fabBottom)
+  // The key makes a new preview each time, even of the same dialog
+  const [preview, setPreview] = useState<{ id: DialogPreviewId, key: number } | null>(null)
+  const [showGallery, setShowGallery] = useState(false)
 
   const gameName = useContext(gameContext)?.game ?? 'unknown'
   useReloadOnReplay(gameName)
@@ -71,6 +81,7 @@ export const DevToolsHub: FC<DevToolsHubProps> = ({ children, fabBottom = '1em',
     { id: 'game' as const, icon: faDice, label: 'Game' },
     { id: 'save' as const, icon: faFloppyDisk, label: 'Save / Load' },
     { id: 'export' as const, icon: faFileExport, label: 'Export' },
+    { id: 'dialogs' as const, icon: faWindowMaximize, label: 'Dialogs' },
     ...(children ? [{ id: 'custom' as const, icon: faStar, label: 'Custom' }] : [])
   ]
   const activeItem = menuItems.find(item => item.id === activeMenu)
@@ -80,15 +91,35 @@ export const DevToolsHub: FC<DevToolsHubProps> = ({ children, fabBottom = '1em',
     setActiveMenu(null)
   }
 
+  // The hub is above the dialogs of the game: it leaves the screen to what there is to look at
+  const showDialog = (id: DialogPreviewId) => {
+    setPreview(previous => ({ id, key: (previous?.key ?? 0) + 1 }))
+    close()
+  }
+
+  const showAllDialogs = () => {
+    setPreview(null)
+    setShowGallery(true)
+    close()
+  }
+
+  const onPreviewError = (error: Error) => {
+    setPreview(null)
+    setIsOpen(true)
+    setActiveMenu('dialogs')
+    doFlash(`Cannot be displayed now: ${error.message}`)
+  }
+
   const root = document.getElementById('root')
   if (!root) return null
 
   return createPortal(
     <>
+      {preview && <DialogPreview key={preview.key} id={preview.id} onError={onPreviewError}/>}
       {isOpen && <div css={backdropCss} onClick={close}/>}
-      <div css={[anchorCss, theme === 'day' ? dayThemeCss : nightThemeCss]} style={{ '--dt-bottom': fabBottom } as CSSProperties}>
+      <div css={[anchorCss, theme === 'day' ? dayThemeCss : nightThemeCss]} style={anchorStyle}>
         {isOpen && (
-          <div css={hubCss}>
+          <div css={hubCss} style={hubStyle}>
             {/* Main menu */}
             <div css={mainMenuCss}>
               {flash && <div css={flashCss} key={flash} role="status">{flash}</div>}
@@ -107,7 +138,7 @@ export const DevToolsHub: FC<DevToolsHubProps> = ({ children, fabBottom = '1em',
                     css={[menuItemCss, activeMenu === item.id && menuItemActiveCss]}
                     aria-expanded={activeMenu === item.id}
                     onClick={() => setActiveMenu(prev => prev === item.id ? null : item.id)}
-                    onMouseEnter={() => setActiveMenu(item.id)}
+                    onPointerEnter={event => event.pointerType === 'mouse' && setActiveMenu(item.id)}
                   >
                     <FontAwesomeIcon icon={item.icon} fixedWidth/>
                     <span css={menuItemLabelCss}>{item.label}</span>
@@ -123,15 +154,17 @@ export const DevToolsHub: FC<DevToolsHubProps> = ({ children, fabBottom = '1em',
                 {activeMenu === 'game' && <GamePanel exec={exec} g={g} gameOptions={gameOptions}/>}
                 {activeMenu === 'save' && <SaveLoadPanel gameName={gameName} doFlash={doFlash}/>}
                 {activeMenu === 'export' && <ExportPanel gameName={gameName} doFlash={doFlash}/>}
+                {activeMenu === 'dialogs' && <DialogsPanel onSelect={showDialog} onSelectAll={showAllDialogs}/>}
                 {activeMenu === 'custom' && children}
               </section>
             )}
           </div>
         )}
-        <button css={fabCss} aria-label={isOpen ? 'Close dev tools' : 'Open dev tools'} aria-expanded={isOpen}
+        <button css={[fabCss, dragging && fabDraggingCss]} {...dragProps} title="Drag to move" aria-label={isOpen ? 'Close dev tools' : 'Open dev tools'} aria-expanded={isOpen}
           onClick={() => isOpen ? close() : setIsOpen(true)}>
           <Logo css={logoCss}/>
         </button>
+        {showGallery && <DialogsGallery close={() => setShowGallery(false)}/>}
       </div>
     </>,
     root
