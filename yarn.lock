@@ -361,9 +361,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gamepark/react-client@npm:^7.11.0":
-  version: 7.11.0
-  resolution: "@gamepark/react-client@npm:7.11.0"
+"@gamepark/react-client@npm:^7.11.1":
+  version: 7.11.1
+  resolution: "@gamepark/react-client@npm:7.11.1"
   dependencies:
     "@gamepark/api-types": "npm:^1.0.6"
     "@reduxjs/toolkit": "npm:^2.17.0"
@@ -381,7 +381,7 @@ __metadata:
     es-toolkit: ^1.44.0
     react: ^19.2.4
     react-redux: ^9.2.0
-  checksum: 10c0/e77f03ffc809546fb06adab3c0e94aae739b4c65fcdc74fffce3cb687683197a8a9c2be38d3c141019e8ddd889c3e2190c59f52e065ee72cfe1477924b73b9cc
+  checksum: 10c0/1eaef19da0e04d6395c55822517f26416a7c799d22c9e2f9e9a5ff459d6c3643aa465743273a9cab6097fa6051a6899abbf4d277e7af8533c3609220abfc3800
   languageName: node
   linkType: hard
 
@@ -398,7 +398,7 @@ __metadata:
     "@fortawesome/free-solid-svg-icons": "npm:^7.3.1"
     "@fortawesome/react-fontawesome": "npm:^3.5.0"
     "@gamepark/avataaars": "npm:^3.0.0"
-    "@gamepark/react-client": "npm:^7.11.0"
+    "@gamepark/react-client": "npm:^7.11.1"
     "@gamepark/rules-api": "npm:^7.11.0"
     "@trpc/client": "npm:^11.37.2"
     "@trpc/server": "npm:^11.37.2"

@@ -1,20 +1,18 @@
-import { css, useTheme } from '@emotion/react'
+import { useTheme } from '@emotion/react'
 import { faUserSlash } from '@fortawesome/free-solid-svg-icons/faUserSlash'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { ejectPlayer, useGameDispatch, useGameSelector } from '@gamepark/react-client'
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useOpponentWithMaxTime, usePlayerName } from '../../../hooks'
-import { Dialog, DialogProps } from '../../dialogs'
-import { menuButtonCss, menuDialogCss, paletteDangerButtonCss, paletteMenuButtonCss } from '../menuCss'
+import { useKeyDown, useOpponentWithMaxTime, usePlayerName } from '../../../hooks'
+import { DialogProps, MessageDialog, MessageDialogButton } from '../../dialogs'
 
 dayjs.extend(duration)
 dayjs.extend(relativeTime)
 
-export const EjectPlayerDialog = ({ close, ...props }: DialogProps & { close: () => void }) => {
+export const EjectPlayerDialog = ({ close, ...props }: Omit<DialogProps, 'title'> & { close: () => void }) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
   const maxExceedTime = useGameSelector((state) => state.options?.maxExceedTime ?? 60000)
@@ -27,34 +25,21 @@ export const EjectPlayerDialog = ({ close, ...props }: DialogProps & { close: ()
       close()
     }
   }, [opponentWithNegativeTime])
+  useKeyDown('Escape', close)
+
   if (!opponentWithNegativeTime) return null
-  const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons]
+  const buttons: MessageDialogButton[] = [{ label: t('Close'), kind: 'secondary', onClick: close }]
+  if (opponentThatCanBeEjected) {
+    buttons.push({
+      label: t('Eject {player}', { player: opponentName }), icon: faUserSlash, kind: 'danger',
+      onClick: () => dispatch(ejectPlayer(opponentThatCanBeEjected.id))
+    })
+  }
   return (
-    <Dialog onBackdropClick={close} css={[menuDialogCss, theme.dialog.message]} {...props}>
-      <h2 css={theme.dialog.title}>{t('eject.dialog.p1', { player: opponentName })}</h2>
-      {!opponentThatCanBeEjected ?
-        <p css={theme.dialog.text}>{t('eject.dialog.p2', { duration: dayjs.duration(maxExceedTime).humanize() })}</p> :
-        <p css={theme.dialog.text}>{t('eject.dialog.p3')}</p>
-      }
-      <div css={buttonLineCss}>
-        <button css={[...themedButtonCss, inDialogButton]} onClick={close}>{t('Close')}</button>
-        {opponentThatCanBeEjected &&
-          <button css={[...themedButtonCss, paletteDangerButtonCss, theme.dialog.dangerButtons, inDialogButton]} onClick={() => dispatch(ejectPlayer(opponentThatCanBeEjected.id))}>
-            <FontAwesomeIcon icon={faUserSlash}/>
-            {t('Eject {player}', { player: opponentName })}
-          </button>
-        }
-      </div>
-    </Dialog>
+    <MessageDialog onBackdropClick={close} title={t('eject.dialog.p1', { player: opponentName })} buttons={buttons} {...props}>
+      <p css={theme.dialog.text}>
+        {opponentThatCanBeEjected ? t('eject.dialog.p3') : t('eject.dialog.p2', { duration: dayjs.duration(maxExceedTime).humanize() })}
+      </p>
+    </MessageDialog>
   )
 }
-
-const buttonLineCss = css`
-  margin-top: 1em;
-  display: flex;
-  justify-content: space-between;
-`
-
-const inDialogButton = css`
-  margin: 0;
-`
