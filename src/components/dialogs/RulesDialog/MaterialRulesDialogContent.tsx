@@ -68,7 +68,6 @@ export const MaterialRulesDialogContent = <P extends number = number, M extends 
   const itemContext: ItemContext<P, M, L> = { ...context, type: helpDisplay.itemType, index: helpDisplay.itemIndex!, displayIndex: helpDisplay.displayIndex! }
   const { previous, next, currentIndex, total } = useMaterialNavigation<P, M, L>(helpDisplay, itemContext)
   const closeDialog = () => play(displayHelp(undefined), { transient: true })
-  useKeyDown('Escape', closeDialog)
   if (!description) return null
   const item = helpDisplay.item
   const hasNavigation = previous || next
