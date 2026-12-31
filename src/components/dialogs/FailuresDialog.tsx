@@ -6,15 +6,16 @@ import { TFunction } from 'i18next'
 import { useContext, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useKeyDown } from '../../hooks'
+import { goToPlatform } from '../../utilities/platform.util'
 import { gameContext } from '../GameProvider'
-import { NavButton } from '../menus/Menu/NavButton'
-import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menus/menuCss'
-import { Dialog, DialogProps } from './Dialog'
+import { menuButtonCss, paletteMenuButtonCss } from '../menus/menuCss'
+import { DialogProps } from './Dialog'
+import { MessageDialog } from './MessageDialog'
 
 const query = new URLSearchParams(window.location.search)
 const locale = query.get('locale') || 'en'
 
-export const FailuresDialog = (props: Omit<DialogProps, 'open'>) => {
+export const FailuresDialog = (props: Omit<DialogProps, 'open' | 'title'>) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
   const { game } = useContext(gameContext)
@@ -35,26 +36,22 @@ export const FailuresDialog = (props: Omit<DialogProps, 'open'>) => {
   useKeyDown('Escape', () => failures.length > 0 && close?.())
   const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons]
   return (
-    <Dialog open={failures.length > 0} css={[menuDialogCss, theme.dialog.message]}
-            backdropCss={terminal && aboveLoadingScreenCss}
-            onBackdropClick={close} {...props}>
-      <h2 css={[titleCss, theme.dialog.title]}>
-        <FontAwesomeIcon icon={faTriangleExclamation} css={!theme.dialog.title && iconCss}/>
-        {description.title(t)}
-      </h2>
+    <MessageDialog open={failures.length > 0} backdropCss={terminal && aboveLoadingScreenCss} onBackdropClick={close}
+                   title={<span css={titleCss}>
+                     <FontAwesomeIcon icon={faTriangleExclamation} css={!theme.dialog.title && !theme.dialog.header && iconCss}/>
+                     {description.title(t)}
+                   </span>}
+                   buttons={[terminal ?
+                     { label: t('Back to Game Park'), onClick: () => goToPlatform(`${PLATFORM_URI}/${locale}/board-games/${game}`) }
+                     : { label: t('OK'), onClick: () => dispatch(clearFailures()) }
+                   ]}
+                   {...props}>
       <p css={theme.dialog.text}>{description.text(t)}</p>
-      {terminal ? (
-        <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${game}`}>{t('Back to Game Park')}</NavButton>
-      ) : (
-        <>
-          {displayedFailure === Failure.MOVE_FORBIDDEN && <p css={theme.dialog.text}>
-            <Trans ns="common" i18nKey="failure.dialog.play2"
-                   components={[<button css={[...themedButtonCss, refreshButton]} onClick={() => window.location.reload()}/>]}/>
-          </p>}
-          <button css={[...themedButtonCss, inDialogButton]} onClick={() => dispatch(clearFailures())}>{t('OK')}</button>
-        </>
-      )}
-    </Dialog>
+      {displayedFailure === Failure.MOVE_FORBIDDEN && <p css={theme.dialog.text}>
+        <Trans ns="common" i18nKey="failure.dialog.play2"
+               components={[<button css={[...themedButtonCss, refreshButton]} onClick={() => window.location.reload()}/>]}/>
+      </p>}
+    </MessageDialog>
   )
 }
 
@@ -107,7 +104,7 @@ const aboveLoadingScreenCss = css`
 `
 
 const titleCss = css`
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.4em;
 `
@@ -121,9 +118,4 @@ const iconCss = css`
 const refreshButton = css`
   display: inline-block;
   margin: 0.25em 0;
-`
-
-const inDialogButton = css`
-  margin: 0 0 0 auto;
-  font-size: 1.125em;
 `

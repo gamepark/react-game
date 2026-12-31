@@ -1,12 +1,10 @@
-import { css, useTheme } from '@emotion/react'
+import { useTheme } from '@emotion/react'
 import { faFlag } from '@fortawesome/free-regular-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { claimVictory, GameMode, useGameDispatch, useGameSelector } from '@gamepark/react-client'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGiveUp, useKeyDown } from '../../../hooks'
-import { Dialog, DialogProps } from '../../dialogs'
-import { menuButtonCss, menuDialogCss, paletteDangerButtonCss, paletteMenuButtonCss } from '../menuCss'
+import { DialogProps, MessageDialog, MessageDialogButton } from '../../dialogs'
 
 /** Every other player has quit: the player may go on, give up or claim the victory */
 export const usePlayerIsLast = () => useGameSelector((state) =>
@@ -44,65 +42,35 @@ export const GiveUpDialog = ({ open, onClose }: Props) => {
     }
   }, [open])
 
-  const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons]
-  const dangerButtonCss = [menuButtonCss, paletteMenuButtonCss, paletteDangerButtonCss, theme.dialog.buttons, theme.dialog.dangerButtons]
-
+  const disabled = !displayedLongEnough
+  if (playerIsLast) {
+    const claim: MessageDialogButton = { label: t('giveup.last.claim'), onClick: onClaimVictory, disabled }
+    const isTournament = gameMode === GameMode.TOURNAMENT
+    return (
+      <MessageDialog open={open} onBackdropClick={onClose} title={t('giveup.last')} buttons={isTournament ? [claim] : [
+        { label: t('giveup.last.cancel'), kind: 'danger', onClick: onGiveUp, disabled },
+        { label: t('giveup.last.continue'), kind: 'secondary', onClick: onClose, disabled },
+        claim
+      ]}>
+        <p css={theme.dialog.text}>{t(isTournament ? 'giveup.last.choice.tournament' : 'giveup.last.choice')}</p>
+        {gameMode === GameMode.COMPETITIVE && <p css={theme.dialog.text}>{t('giveup.last.choice.competitive')}</p>}
+      </MessageDialog>
+    )
+  }
   return (
-    <Dialog open={open} css={[menuDialogCss, css`max-width: 90dvw;`, theme.dialog.message]} onBackdropClick={onClose}>
-      {playerIsLast ? <>
-        <h2 css={theme.dialog.title}>{t('giveup.last')}</h2>
-        {gameMode === GameMode.TOURNAMENT ? <>
-          <p css={theme.dialog.text}>{t('giveup.last.choice.tournament')}</p>
-          <button css={[...themedButtonCss, inDialogButton]} onClick={onClaimVictory} disabled={!displayedLongEnough}>
-            {t('giveup.last.claim')}
-          </button>
-        </> : <>
-          <p css={theme.dialog.text}>{t('giveup.last.choice')}</p>
-          {gameMode === GameMode.COMPETITIVE &&
-            <p css={theme.dialog.text}>{t('giveup.last.choice.competitive')}</p>
-          }
-          <div css={buttonLineCss}>
-            <button css={[...dangerButtonCss, inDialogButton]} onClick={onGiveUp} disabled={!displayedLongEnough}>
-              {t('giveup.last.cancel')}
-            </button>
-            <button css={[...themedButtonCss, inDialogButton]} onClick={onClose} disabled={!displayedLongEnough}>
-              {t('giveup.last.continue')}
-            </button>
-            <button css={[...themedButtonCss, inDialogButton]} onClick={onClaimVictory} disabled={!displayedLongEnough}>
-              {t('giveup.last.claim')}
-            </button>
-          </div>
+    <MessageDialog open={open} onBackdropClick={onClose} title={t('giveup.title')} buttons={[
+      { label: t('Cancel'), kind: 'secondary', onClick: onClose, disabled },
+      { label: t('giveup'), icon: faFlag, kind: 'danger', onClick: onGiveUp, disabled }
+    ]}>
+      {gameMode === GameMode.SOLO ?
+        // Alone, no robot takes over: the game is cancelled
+        <p css={theme.dialog.text}>{t('giveup.solo')}</p>
+        : <>
+          <p css={theme.dialog.text}>{t('giveup.robot')}</p>
+          <p css={theme.dialog.text}>{gameMode === GameMode.FRIENDLY ? t('giveup.friendly') : t('giveup.competitive')}</p>
+          {gameMode === GameMode.TOURNAMENT && <p css={theme.dialog.text}>{t('giveup.tournament')}</p>}
         </>
-        }
-      </> : <>
-        <h2 css={theme.dialog.title}>{t('giveup.title')}</h2>
-        {gameMode === GameMode.SOLO ?
-          // Alone, no robot takes over: the game is cancelled
-          <p css={theme.dialog.text}>{t('giveup.solo')}</p>
-          : <>
-            <p css={theme.dialog.text}>{t('giveup.robot')}</p>
-            <p css={theme.dialog.text}>{gameMode === GameMode.FRIENDLY ? t('giveup.friendly') : t('giveup.competitive')} </p>
-            <p css={theme.dialog.text}>{gameMode === GameMode.TOURNAMENT && t('giveup.tournament')}</p>
-          </>
-        }
-        <div css={buttonLineCss}>
-          <button css={[...themedButtonCss, inDialogButton]} onClick={onClose} disabled={!displayedLongEnough}>{t('Cancel')}</button>
-          <button css={[...dangerButtonCss, inDialogButton]} onClick={onGiveUp} disabled={!displayedLongEnough}>
-            <FontAwesomeIcon icon={faFlag}/>
-            {t('giveup')}
-          </button>
-        </div>
-      </>}
-    </Dialog>
+      }
+    </MessageDialog>
   )
 }
-
-const buttonLineCss = css`
-  margin-top: 1em;
-  display: flex;
-  justify-content: space-between;
-`
-
-const inDialogButton = css`
-  margin: 0;
-`

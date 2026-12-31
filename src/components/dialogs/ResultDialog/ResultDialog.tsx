@@ -17,6 +17,7 @@ import { NavButton } from '../../menus/Menu/NavButton'
 import { playUrl, usePlayAgainUrl } from '../../menus/Menu/usePlayUrl'
 import { RestartTutorialButton } from '../../menus/RestartTutorialButton'
 import { DialogProps } from '../Dialog'
+import { DialogTitle } from '../DialogHeader'
 import { RulesDialog } from '../RulesDialog'
 import { helpDialogContentCss } from '../RulesDialog/RulesHelpDialogContent'
 import { RematchSection } from './RematchSection'
@@ -55,7 +56,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
     // override here; the inherited theme.dialog.container handles sizing.
     <RulesDialog close={close} css={[style, isPortrait && portraitStyle, theme.result?.container]} {...props}>
       <div css={[helpDialogContentCss, scrollableContent, isPortrait && portraitContent, theme.dialog.content, theme.result?.content]}>
-        <h2 css={theme.result?.header}><ResultText dialog/></h2>
+        <DialogTitle css={theme.result?.header}><ResultText dialog/></DialogTitle>
         <div css={[buttonLine, theme.result?.buttons]}>
           {gameMode === GameMode.TOURNAMENT && tournament ?
             <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/tournaments/${tournament.number}`}>

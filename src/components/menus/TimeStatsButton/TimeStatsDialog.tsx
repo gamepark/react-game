@@ -1,6 +1,4 @@
 import { css, useTheme } from '@emotion/react'
-import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 import utc from 'dayjs/plugin/utc'
@@ -9,8 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useKeyDown, usePlayerName, usePlayers } from '../../../hooks'
 import { useIsPortrait } from '../../../hooks/useScreen'
 import { Avatar } from '../../Avatar'
-import { Dialog, DialogProps } from '../../dialogs'
-import { menuDialogCss } from '../menuCss'
+import { DialogProps, MessageDialog } from '../../dialogs'
 
 dayjs.extend(duration)
 dayjs.extend(utc)
@@ -22,13 +19,10 @@ export const TimeStatsDialog = ({ open, onClose }: Props) => {
   const theme = useTheme()
   const players = usePlayers()
   const isPortrait = useIsPortrait()
-  const CloseButton = theme.dialog.closeButton
   useKeyDown('Escape', onClose)
 
   return (
-    <Dialog open={open} css={[menuDialogCss, theme.dialog.message, theme.timeStats?.container]} onBackdropClick={onClose}>
-      {CloseButton ? <CloseButton onClick={onClose}/> : <FontAwesomeIcon icon={faXmark} css={closeIcon} onClick={onClose}/>}
-      <h2 css={[titleCss, theme.dialog.title]}>{t('time.title')}</h2>
+    <MessageDialog open={open} css={theme.timeStats?.container} onBackdropClick={onClose} close={onClose} title={t('time.title')}>
       <div css={[gridCss(players.length), isPortrait && portraitGridCss]}>
         <div/>
         <div css={[borderTopCss, thinkBgCss]}>{t('time.think.total')}</div>
@@ -60,7 +54,7 @@ export const TimeStatsDialog = ({ open, onClose }: Props) => {
           </Fragment>
         )}
       </div>
-    </Dialog>
+    </MessageDialog>
   )
 }
 
@@ -68,19 +62,6 @@ const PlayerName = ({ playerId }: { playerId: any }) => {
   const name = usePlayerName(playerId)
   return <>{name}</>
 }
-
-const closeIcon = css`
-  position: absolute;
-  right: 0.8em;
-  top: 0.6em;
-  font-size: 1.3em;
-  cursor: pointer;
-`
-
-/** Beside the cross */
-const titleCss = css`
-  padding-right: 1.5em;
-`
 
 const gridCss = (players: number) => css`
   display: grid;
