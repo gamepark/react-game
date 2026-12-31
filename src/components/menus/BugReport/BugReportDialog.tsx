@@ -65,7 +65,7 @@ export const BugReportDialog = ({ open, onClose, submit }: Props) => {
     }
   }
 
-  /** What the player wrote stays there until it is sent: they may close the dialog to look at the game, and come back */
+  /** Only closes the dialog: what the player wrote stays there, they may want to look at the game and come back */
   const handleClose = () => {
     if (state !== 'SUBMITTING') {
       setState('FORM')
@@ -74,11 +74,19 @@ export const BugReportDialog = ({ open, onClose, submit }: Props) => {
     }
   }
 
+  /** Gives up the report */
+  const handleCancel = () => {
+    if (state === 'SUBMITTING') return
+    setDescription('')
+    setCategory('')
+    handleClose()
+  }
+
   useKeyDown('Escape', () => open && handleClose())
 
   const theme = useTheme()
-  const cancel = { label: t('Cancel', 'Cancel'), kind: 'secondary', onClick: handleClose } as const
-  const dialogProps = { open, onBackdropClick: handleClose }
+  const cancel = { label: t('Cancel', 'Cancel'), kind: 'secondary', onClick: handleCancel } as const
+  const dialogProps = { open, onBackdropClick: handleClose, close: handleClose }
 
   if (state === 'SUCCESS') {
     return (
