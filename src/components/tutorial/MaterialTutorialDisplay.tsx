@@ -42,8 +42,9 @@ export const MaterialTutorialDisplay = () => {
 
   const { setFocus } = useFocusContext()
 
-  // The player can play the move of the step without closing its popup first: it closes at once, not when everything the move causes is over
-  const isPlaying = useGameSelector((state) => state.actions?.some((action) => action.playerId === game.players[0] && (action.animation !== undefined || isActionToAnimate(action)))) ?? false
+  // The player can play the move of the step without closing its popup first: it closes at once, not when everything the move causes is over.
+  // A local move, such as the preview of a move, does not end the step: the popup stays
+  const isPlaying = useGameSelector((state) => state.actions?.some((action) => !action.local && action.playerId === game.players[0] && (action.animation !== undefined || isActionToAnimate(action)))) ?? false
   const isClosed = !!game.tutorial?.popupClosed || (isPlaying && tutorialStep?.move !== undefined)
 
   useEffect(() => {
