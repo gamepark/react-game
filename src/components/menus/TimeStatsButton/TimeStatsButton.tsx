@@ -6,7 +6,8 @@ import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog } from '../../dialogs'
 import { Avatar } from '../../Avatar'
-import { usePlayerName, usePlayers } from '../../../hooks'
+import { useKeyDown, usePlayerName, usePlayers } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menuCss'
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
@@ -20,7 +21,9 @@ export const TimeStatsButton = () => {
   const theme = useTheme()
   const [displayPopup, setDisplayPopup] = useState(false)
   const players = usePlayers()
+  const isPortrait = useIsPortrait()
   const CloseButton = theme.dialog.closeButton
+  useKeyDown('Escape', () => setDisplayPopup(false))
 
   // Hide the button entirely when no player has a timer attached
   // (e.g. local play / async game without time tracking).
@@ -35,8 +38,8 @@ export const TimeStatsButton = () => {
       </button>
       <Dialog open={displayPopup} css={[menuDialogCss, theme.dialog.message, theme.timeStats?.container]} onBackdropClick={() => setDisplayPopup(false)}>
         {CloseButton ? <CloseButton onClick={() => setDisplayPopup(false)}/> : <FontAwesomeIcon icon={faXmark} css={closeIcon} onClick={() => setDisplayPopup(false)}/>}
-        <h2>{t('time.title')}</h2>
-        <div css={gridCss(players.length)}>
+        <h2 css={[titleCss, theme.dialog.title]}>{t('time.title')}</h2>
+        <div css={[gridCss(players.length), isPortrait && portraitGridCss]}>
           <div/>
           <div css={[borderTopCss, thinkBgCss]}>{t('time.think.total')}</div>
           <div css={[borderTopCss, waitBgCss]}>{t('time.wait.total')}</div>
@@ -46,7 +49,7 @@ export const TimeStatsButton = () => {
           {players.map((player, index) =>
             <Fragment key={index}>
               <div key={index} css={[relative, borderLeftCss]}>
-                <Avatar playerId={player.id} css={avatarCss} />
+                <Avatar playerId={player.id} css={[avatarCss, isPortrait && portraitAvatarCss]}/>
                 <span><PlayerName playerId={player.id}/></span>
               </div>
               <div css={[borderLeftCss, borderTopCss, thinkBgCss]}>
@@ -85,6 +88,11 @@ const closeIcon = css`
   cursor: pointer;
 `
 
+/** Beside the cross */
+const titleCss = css`
+  padding-right: 1.5em;
+`
+
 const gridCss = (players: number) => css`
   display: grid;
   grid-auto-flow: column;
@@ -96,11 +104,31 @@ const gridCss = (players: number) => css`
   }
 `
 
+/** The width of a phone is shared between the players. With too many of them, the table slides */
+const portraitGridCss = css`
+  max-height: 75vh;
+  max-height: 75dvh;
+  overflow: auto;
+  grid-template-columns: minmax(5.5em, 2fr);
+  grid-auto-columns: minmax(2.9em, 1fr);
+  font-size: 0.75em;
+
+  > div {
+    padding: 0.8em 0.3em;
+    overflow-wrap: anywhere;
+  }
+`
+
 const avatarCss = css`
   position: relative;
   width: 3em;
   height: 3em;
   margin-bottom: 0.5em;
+`
+
+const portraitAvatarCss = css`
+  width: 2.5em;
+  height: 2.5em;
 `
 
 const relative = css`

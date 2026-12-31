@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Dialog, DialogProps } from '../../dialogs'
 import { gameContext } from '../../GameProvider'
 import { getGameOrientation } from '../../GameProvider/screen/screen'
-import { useFullscreen } from '../../../hooks'
+import { useFullscreen, useKeyDown } from '../../../hooks'
 import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menuCss'
 
 export const FullscreenDialog = (props: Omit<DialogProps, 'open'>) => {
@@ -15,6 +15,7 @@ export const FullscreenDialog = (props: Omit<DialogProps, 'open'>) => {
   const theme = useTheme()
   const { fullscreen, toggleFullscreen } = useFullscreen()
   const [open, setOpen] = useState(true)
+  useKeyDown('Escape', () => setOpen(false))
   const isLandscapeGame = getGameOrientation(useContext(gameContext)) === 'landscape'
   const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons]
   // Only a landscape game needs the player to turn their phone
