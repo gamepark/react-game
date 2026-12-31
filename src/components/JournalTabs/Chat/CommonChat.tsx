@@ -1,5 +1,6 @@
 import { css } from '@emotion/react'
 import { MutableRefObject, ReactElement, ReactNode, useEffect, useRef } from 'react'
+import { Message } from '@gamepark/react-client'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import { useIsPortrait } from '../../../hooks/useScreen'
 import { ScrollToBottomButton } from '../ScrollToBottomButton'
@@ -12,12 +13,13 @@ type CommonChatProps = {
   hasMoreMessages?: boolean
   messages: any[]
   fetchMore: () => void
+  retryMessage?: (message: Message) => void
   Input: ReactElement,
   shouldScroll: MutableRefObject<boolean>
 }
 
 export function CommonChat(props: CommonChatProps) {
-  const { loading, hasMoreMessages, messages, shouldScroll, Input, fetchMore, ...rest } = props
+  const { loading, hasMoreMessages, messages, shouldScroll, Input, fetchMore, retryMessage, ...rest } = props
   const isPortrait = useIsPortrait()
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -42,7 +44,7 @@ export function CommonChat(props: CommonChatProps) {
                         loader={<p>...</p>}
                         scrollableTarget="chat">
           {messages.map((message, index) =>
-            <ChatMessage key={message.id} message={message} showAuthor={index === messages.length - 1 || messages[index + 1].userId !== message.userId}/>
+            <ChatMessage key={message.id} message={message} retry={retryMessage} showAuthor={index === messages.length - 1 || messages[index + 1].userId !== message.userId}/>
           )}
         </InfiniteScroll>
       </div>

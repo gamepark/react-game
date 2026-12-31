@@ -3,8 +3,8 @@ import { trpcClient } from '@gamepark/react-client'
 import { TRPCClientError } from '@trpc/client'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, DialogProps } from '../../dialogs'
-import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menuCss'
+import { useKeyDown } from '../../../hooks'
+import { DialogProps, MessageDialog } from '../../dialogs'
 
 const query = new URLSearchParams(window.location.search)
 const gameId = query.get('game')
@@ -20,9 +20,17 @@ const categories = [
 
 type State = 'FORM' | 'SUBMITTING' | 'SUCCESS' | 'ERROR'
 
-type Props = Pick<DialogProps, 'open'> & { onClose: () => void }
+type BugReport = Parameters<typeof trpcClient.bugReport.submit.mutate>[0]
 
-export const BugReportDialog = ({ open, onClose }: Props) => {
+type Props = Pick<DialogProps, 'open'> & {
+  onClose: () => void
+  /** Sends the report: to the platform by default. The dev tools replace it, to show the dialog without reporting anything */
+  submit?: (report: BugReport) => Promise<unknown>
+}
+
+const submitToPlatform = (report: BugReport) => trpcClient.bugReport.submit.mutate(report)
+
+export const BugReportDialog = ({ open, onClose, submit }: Props) => {
   const { t } = useTranslation('common')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState<string>('')
@@ -30,11 +38,12 @@ export const BugReportDialog = ({ open, onClose }: Props) => {
   const [errorMessage, setErrorMessage] = useState('')
 
   const handleSubmit = async () => {
-    if (!gameId || description.trim().length < 10) return
+    // Outside the platform, there is no game to report a bug on
+    if ((!gameId && !submit) || description.trim().length < 10) return
     setState('SUBMITTING')
     try {
-      await trpcClient.bugReport.submit.mutate({
-        gameId,
+      await (submit ?? submitToPlatform)({
+        gameId: gameId ?? '',
         description: description.trim(),
         category: category ? (category as any) : undefined,
         browserInfo: {
@@ -43,6 +52,8 @@ export const BugReportDialog = ({ open, onClose }: Props) => {
           locale
         }
       })
+      setDescription('')
+      setCategory('')
       setState('SUCCESS')
     } catch (e) {
       setState('ERROR')
@@ -54,78 +65,65 @@ export const BugReportDialog = ({ open, onClose }: Props) => {
     }
   }
 
+  /** Only closes the dialog: what the player wrote stays there, they may want to look at the game and come back */
   const handleClose = () => {
     if (state !== 'SUBMITTING') {
-      setDescription('')
-      setCategory('')
       setState('FORM')
       setErrorMessage('')
       onClose()
     }
   }
 
+  useKeyDown('Escape', () => open && handleClose())
+
   const theme = useTheme()
-  const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons, inDialogButton]
+  const closeButton = { label: t('Close'), kind: 'secondary', onClick: handleClose } as const
+  const dialogProps = { open, onBackdropClick: handleClose, close: handleClose }
+
+  if (state === 'SUCCESS') {
+    return (
+      <MessageDialog {...dialogProps} css={dialogWidthCss} title={t('bug.dialog.success.title', 'Thank you!')} buttons={[{ label: 'OK', onClick: handleClose }]}>
+        <p css={theme.dialog.text}>{t('bug.dialog.success.message', "Your report has been submitted. We'll investigate.")}</p>
+      </MessageDialog>
+    )
+  }
+
+  if (state === 'ERROR') {
+    return (
+      <MessageDialog {...dialogProps} css={dialogWidthCss} title="Error" buttons={[closeButton, { label: t('bug.dialog.retry', 'Retry'), onClick: () => setState('FORM') }]}>
+        <p css={theme.dialog.text}>{errorMessage}</p>
+      </MessageDialog>
+    )
+  }
 
   return (
-    <Dialog open={open} css={[menuDialogCss, dialogWidthCss, theme.dialog.message]} onBackdropClick={handleClose}>
-      {state === 'SUCCESS' ? (
-        <>
-          <h2 css={theme.dialog.title}>{t('bug.dialog.success.title', 'Thank you!')}</h2>
-          <p css={theme.dialog.text}>{t('bug.dialog.success.message', "Your report has been submitted. We'll investigate.")}</p>
-          <button css={themedButtonCss} onClick={handleClose}>OK</button>
-        </>
-      ) : state === 'ERROR' ? (
-        <>
-          <h2 css={theme.dialog.title}>Error</h2>
-          <p css={theme.dialog.text}>{errorMessage}</p>
-          <div css={buttonLineCss}>
-            <button css={themedButtonCss} onClick={handleClose}>{t('Cancel', 'Cancel')}</button>
-            <button css={themedButtonCss} onClick={() => setState('FORM')}>
-              {t('bug.dialog.retry', 'Retry')}
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <h2 css={theme.dialog.title}>{t('bug.dialog.title', 'Report a Bug')}</h2>
-          <p css={[hintCss, theme.dialog.text]}>{t('bug.dialog.description.hint', 'What happened? What did you expect? (min. 10 characters)')}</p>
-          <textarea
-            css={[textareaCss, theme.dialog.fields]}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={t('bug.dialog.description.label', 'Describe the issue') ?? ''}
-            rows={4}
-            maxLength={2000}
-          />
-          <select css={[selectCss, theme.dialog.fields]} value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">{t('bug.dialog.category.label', 'Category (optional)')}</option>
-            {categories.map((c) => (
-              <option key={c.key} value={c.key}>
-                {t(`bug.dialog.category.${c.key}`, c.label)}
-              </option>
-            ))}
-          </select>
-          <div css={buttonLineCss}>
-            <button css={themedButtonCss} onClick={handleClose}>{t('Cancel', 'Cancel')}</button>
-            <button
-              css={themedButtonCss}
-              onClick={handleSubmit}
-              disabled={description.trim().length < 10 || state === 'SUBMITTING'}
-            >
-              {state === 'SUBMITTING'
-                ? t('bug.dialog.submitting', 'Submitting...')
-                : t('bug.dialog.submit', 'Submit report')}
-            </button>
-          </div>
-        </>
-      )}
-    </Dialog>
+    <MessageDialog {...dialogProps} css={dialogWidthCss} title={t('bug.dialog.title', 'Report a Bug')} buttons={[closeButton, {
+      label: state === 'SUBMITTING' ? t('bug.dialog.submitting', 'Submitting...') : t('bug.dialog.submit', 'Submit report'),
+      onClick: handleSubmit,
+      disabled: description.trim().length < 10 || state === 'SUBMITTING'
+    }]}>
+      <p css={[hintCss, theme.dialog.text]}>{t('bug.dialog.description.hint', 'What happened? What did you expect? (min. 10 characters)')}</p>
+      <textarea
+        css={[textareaCss, theme.dialog.fields]}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder={t('bug.dialog.description.label', 'Describe the issue') ?? ''}
+        rows={4}
+        maxLength={2000}
+      />
+      <select css={[selectCss, theme.dialog.fields]} value={category} onChange={(e) => setCategory(e.target.value)}>
+        <option value="">{t('bug.dialog.category.label', 'Category (optional)')}</option>
+        {categories.map((c) => (
+          <option key={c.key} value={c.key}>
+            {t(`bug.dialog.category.${c.key}`, c.label)}
+          </option>
+        ))}
+      </select>
+    </MessageDialog>
   )
 }
 
 const dialogWidthCss = css`
-  max-width: 90dvw;
   min-width: min(25em, 90dvw);
 `
 
@@ -167,14 +165,4 @@ const selectCss = css`
 const hintCss = css`
   font-size: 0.8em;
   opacity: 0.7;
-`
-
-const buttonLineCss = css`
-  margin-top: 1em;
-  display: flex;
-  justify-content: space-between;
-`
-
-const inDialogButton = css`
-  margin: 0;
 `
