@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { claimVictory, GameMode, useGameDispatch, useGameSelector } from '@gamepark/react-client'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useGiveUp } from '../../../hooks'
+import { useGiveUp, useKeyDown } from '../../../hooks'
 import { Dialog } from '../../dialogs'
 import { menuButtonCss, menuDialogCss, paletteDangerButtonCss, paletteMenuButtonCss } from '../menuCss'
 
@@ -26,6 +26,8 @@ export const GiveUpButton = () => {
   useEffect(() => {
     if (playerIsLast) setDisplayPopup(true)
   }, [playerIsLast])
+
+  useKeyDown('Escape', () => setDisplayPopup(false))
 
   const onClaimVictory = () => {
     dispatch(claimVictory())

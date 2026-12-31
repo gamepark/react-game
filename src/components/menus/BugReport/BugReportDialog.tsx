@@ -3,6 +3,7 @@ import { trpcClient } from '@gamepark/react-client'
 import { TRPCClientError } from '@trpc/client'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useKeyDown } from '../../../hooks'
 import { Dialog, DialogProps } from '../../dialogs'
 import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menuCss'
 
@@ -63,6 +64,8 @@ export const BugReportDialog = ({ open, onClose }: Props) => {
       onClose()
     }
   }
+
+  useKeyDown('Escape', () => open && handleClose())
 
   const theme = useTheme()
   const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons, inDialogButton]

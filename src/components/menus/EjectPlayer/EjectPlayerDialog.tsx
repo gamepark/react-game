@@ -7,7 +7,7 @@ import duration from 'dayjs/plugin/duration'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useOpponentWithMaxTime, usePlayerName } from '../../../hooks'
+import { useKeyDown, useOpponentWithMaxTime, usePlayerName } from '../../../hooks'
 import { Dialog, DialogProps } from '../../dialogs'
 import { menuButtonCss, menuDialogCss, paletteDangerButtonCss, paletteMenuButtonCss } from '../menuCss'
 
@@ -27,6 +27,8 @@ export const EjectPlayerDialog = ({ close, ...props }: DialogProps & { close: ()
       close()
     }
   }, [opponentWithNegativeTime])
+  useKeyDown('Escape', close)
+
   if (!opponentWithNegativeTime) return null
   const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons]
   return (

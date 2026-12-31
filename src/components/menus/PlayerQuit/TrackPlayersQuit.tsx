@@ -2,7 +2,7 @@ import { useTheme } from '@emotion/react'
 import { Player, PlayerQuitReason, useGameSelector, useMe } from '@gamepark/react-client'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { usePlayerName } from '../../../hooks'
+import { useKeyDown, usePlayerName } from '../../../hooks'
 import { Dialog } from '../../dialogs'
 import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menuCss'
 
@@ -21,6 +21,7 @@ const TrackPlayerQuit = ({ player }: { player: Player }) => {
   useEffect(() => {
     if (!alreadyQuit && player.quit) setOpen(true)
   }, [player.quit])
+  useKeyDown('Escape', () => setOpen(false))
   if (!player.quit) return null
   return <Dialog css={[menuDialogCss, theme.dialog.message]} open={open}>
     <p css={theme.dialog.text}>{player.userId === me?.user.id ? (

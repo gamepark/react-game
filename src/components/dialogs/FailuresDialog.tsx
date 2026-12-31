@@ -5,6 +5,7 @@ import { clearFailures, Failure, PLATFORM_URI, useGameDispatch, useGameSelector 
 import { TFunction } from 'i18next'
 import { useContext, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { useKeyDown } from '../../hooks'
 import { gameContext } from '../GameProvider'
 import { NavButton } from '../menus/Menu/NavButton'
 import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menus/menuCss'
@@ -30,13 +31,15 @@ export const FailuresDialog = (props: Omit<DialogProps, 'open'>) => {
   }, [failures])
   const description = failuresDescription[displayedFailure] ?? fallbackDescription(displayedFailure)
   const terminal = isTerminalFailure(displayedFailure)
+  const close = terminal ? undefined : () => dispatch(clearFailures())
+  useKeyDown('Escape', () => failures.length > 0 && close?.())
   const themedButtonCss = [menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons]
   return (
     <Dialog open={failures.length > 0} css={[menuDialogCss, theme.dialog.message]}
             backdropCss={terminal && aboveLoadingScreenCss}
-            onBackdropClick={terminal ? undefined : () => dispatch(clearFailures())} {...props}>
+            onBackdropClick={close} {...props}>
       <h2 css={[titleCss, theme.dialog.title]}>
-        <FontAwesomeIcon icon={faTriangleExclamation} css={iconCss}/>
+        <FontAwesomeIcon icon={faTriangleExclamation} css={!theme.dialog.title && iconCss}/>
         {description.title(t)}
       </h2>
       <p css={theme.dialog.text}>{description.text(t)}</p>
@@ -109,8 +112,9 @@ const titleCss = css`
   gap: 0.4em;
 `
 
+/** With its own title, a game chooses the color of the icon too */
 const iconCss = css`
-  color: #28B8CE;
+  color: var(--gp-primary);
 `
 
 const inDialogButton = css`
