@@ -47,11 +47,11 @@ export const FailuresDialog = (props: Omit<DialogProps, 'open'>) => {
         <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${game}`}>{t('Back to Game Park')}</NavButton>
       ) : (
         <>
-          <button css={[...themedButtonCss, inDialogButton]} onClick={() => dispatch(clearFailures())}>{t('OK')}</button>
           {displayedFailure === Failure.MOVE_FORBIDDEN && <p css={theme.dialog.text}>
             <Trans ns="common" i18nKey="failure.dialog.play2"
-                   components={[<button css={[...themedButtonCss, css`display: inline-block`]} onClick={() => window.location.reload()}/>]}/>
+                   components={[<button css={[...themedButtonCss, refreshButton]} onClick={() => window.location.reload()}/>]}/>
           </p>}
+          <button css={[...themedButtonCss, inDialogButton]} onClick={() => dispatch(clearFailures())}>{t('OK')}</button>
         </>
       )}
     </Dialog>
@@ -115,6 +115,12 @@ const titleCss = css`
 /** With its own title, a game chooses the color of the icon too */
 const iconCss = css`
   color: var(--gp-primary);
+`
+
+/** In the middle of a sentence: when it wraps, the button does not touch the line above */
+const refreshButton = css`
+  display: inline-block;
+  margin: 0.25em 0;
 `
 
 const inDialogButton = css`
