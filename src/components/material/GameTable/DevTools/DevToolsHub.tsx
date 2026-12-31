@@ -137,7 +137,7 @@ export const DevToolsHub: FC<DevToolsHubProps> = ({ children, fabBottom = '1em',
                     key={item.id}
                     css={[menuItemCss, activeMenu === item.id && menuItemActiveCss]}
                     aria-expanded={activeMenu === item.id}
-                    onClick={() => setActiveMenu(prev => prev === item.id ? null : item.id)}
+                    onClick={() => setActiveMenu(item.id)}
                     onMouseEnter={() => setActiveMenu(item.id)}
                   >
                     <FontAwesomeIcon icon={item.icon} fixedWidth/>
