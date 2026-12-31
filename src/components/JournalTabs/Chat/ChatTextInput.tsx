@@ -1,7 +1,7 @@
 import { css, useTheme } from '@emotion/react'
 import { faPaperPlane } from '@fortawesome/free-regular-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Message, useSendMessage } from '@gamepark/react-client'
+import { Message } from '@gamepark/react-client'
 import { FC, FormEvent, MouseEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buttonResetCss } from '../../../css'
@@ -27,18 +27,13 @@ export const LocalChatTextInput: FC<LocalChatTextInputProps> = (props) => {
 
 
 type RemoteChatTextInputProps = {
-  channel: string
+  sendMessage: (text: string) => void
   open: boolean
 }
 
 export const RemoteChatTextInput: FC<RemoteChatTextInputProps> = (props) => {
-  const { channel, open } = props
-  const { mutate: sendMessage } = useSendMessage()
-  const onSubmit = (text: string) => {
-    sendMessage({ channel, text})
-  }
-
-  return <ChatInput open={open} onSubmit={onSubmit}/>
+  const { sendMessage, open } = props
+  return <ChatInput open={open} onSubmit={sendMessage}/>
 }
 
 type ChatInputProps = {

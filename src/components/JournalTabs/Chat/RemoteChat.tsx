@@ -15,9 +15,13 @@ export const RemoteChat: FC<RemoteChatProps> = (props) => {
   const me = useMe()
   const playerId = usePlayerId()
   const shouldScroll = useRef(false)
-  const { messages, hasMoreMessages, loading, fetchMore } = useChatMessages(gameId, () => {
+  const { messages, hasMoreMessages, loading, fetchMore, sendMessage, retryMessage } = useChatMessages(gameId, () => {
     shouldScroll.current = true
   })
+  const send = (text: string) => {
+    shouldScroll.current = true
+    sendMessage(text)
+  }
 
   return <CommonChat
     loading={loading}
@@ -25,7 +29,8 @@ export const RemoteChat: FC<RemoteChatProps> = (props) => {
     messages={messages}
     shouldScroll={shouldScroll}
     fetchMore={fetchMore}
-    Input={playerId || me?.user?.id ? <RemoteChatTextInput channel={`game=${gameId}`} open={open}/> : <SignInToChat/>}
+    retryMessage={retryMessage}
+    Input={playerId || me?.user?.id ? <RemoteChatTextInput sendMessage={send} open={open}/> : <SignInToChat/>}
     {...rest}
   />
 }
