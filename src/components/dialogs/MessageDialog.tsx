@@ -38,13 +38,13 @@ export const MessageDialog: FC<MessageDialogProps> = ({ title, close, buttons = 
       {hasHeader ?
         <DialogHeader close={close}>{title && <h2 css={theme.dialog.title}>{title}</h2>}</DialogHeader>
         : <>
-          {close && (CloseButton ? <CloseButton onClick={close}/> : <FontAwesomeIcon icon={faXmark} css={closeIcon} onClick={close}/>)}
+          {close && (CloseButton ? <CloseButton onClick={close}/> : <FontAwesomeIcon icon={faXmark} css={[closeIcon, theme.dialog.closeIcon]} onClick={close}/>)}
           {title && <h2 css={[!!close && besideCloseIcon, theme.dialog.title]}>{title}</h2>}
         </>
       }
       <div css={[bodyCss, hasHeader && bodyPadding]}>{children}</div>
       {buttons.length > 0 &&
-        <footer css={[footerCss, hasHeader && footerPadding, theme.dialog.footer, isPortrait && (hasHeader ? panelFooterCss : safeAreaCss)]}>
+        <footer css={[footerCss, hasHeader && footerPadding, theme.dialog.footer, isPortrait && [panelLinesCss, hasHeader ? panelFooterCss : safeAreaCss]]}>
           {buttons.map(({ label, icon, onClick, disabled, kind = 'primary' }, index) =>
             <button key={index} onClick={onClick} disabled={disabled} css={[
               menuButtonCss, paletteMenuButtonCss,
@@ -122,6 +122,11 @@ const panelFooterCss = css`
   padding-bottom: calc(1em + env(safe-area-inset-bottom));
 `
 
+/** From the bottom up: when the buttons do not fit on one line, the one that only leaves the dialog is the lowest */
+const panelLinesCss = css`
+  flex-wrap: wrap-reverse;
+`
+
 const safeAreaCss = css`
   padding-bottom: env(safe-area-inset-bottom);
 `
@@ -151,7 +156,7 @@ const inPanelFooter = css`
 `
 
 const ownLine = css`
-  order: -1;
+  order: 2;
   flex-basis: 100%;
 `
 
