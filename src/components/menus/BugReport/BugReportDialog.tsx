@@ -21,9 +21,17 @@ const categories = [
 
 type State = 'FORM' | 'SUBMITTING' | 'SUCCESS' | 'ERROR'
 
-type Props = Pick<DialogProps, 'open'> & { onClose: () => void }
+type BugReport = Parameters<typeof trpcClient.bugReport.submit.mutate>[0]
 
-export const BugReportDialog = ({ open, onClose }: Props) => {
+type Props = Pick<DialogProps, 'open'> & {
+  onClose: () => void
+  /** Sends the report: to the platform by default. The dev tools replace it, to show the dialog without reporting anything */
+  submit?: (report: BugReport) => Promise<unknown>
+}
+
+const submitToPlatform = (report: BugReport) => trpcClient.bugReport.submit.mutate(report)
+
+export const BugReportDialog = ({ open, onClose, submit }: Props) => {
   const { t } = useTranslation('common')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState<string>('')
@@ -31,11 +39,12 @@ export const BugReportDialog = ({ open, onClose }: Props) => {
   const [errorMessage, setErrorMessage] = useState('')
 
   const handleSubmit = async () => {
-    if (!gameId || description.trim().length < 10) return
+    // Outside the platform, there is no game to report a bug on
+    if ((!gameId && !submit) || description.trim().length < 10) return
     setState('SUBMITTING')
     try {
-      await trpcClient.bugReport.submit.mutate({
-        gameId,
+      await (submit ?? submitToPlatform)({
+        gameId: gameId ?? '',
         description: description.trim(),
         category: category ? (category as any) : undefined,
         browserInfo: {

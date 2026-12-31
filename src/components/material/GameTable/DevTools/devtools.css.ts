@@ -86,7 +86,12 @@ export const fabCss = css`
   border-radius: 12px;
   background: var(--dt-fab);
   color: var(--dt-on-fab);
+  touch-action: none;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+`
+
+export const fabDraggingCss = css`
+  cursor: grabbing;
 `
 
 export const logoCss = css`
@@ -696,4 +701,73 @@ export const modalFooterCss = css`
   gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--dt-line);
+`
+
+// ── The gallery of the dialogs ──
+
+/** No font size nor color here: the dialogs inherit them from the page, as they do in the game */
+export const galleryCss = css`
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.6);
+`
+
+export const galleryHeaderCss = css`
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 8px 0 16px;
+  background: var(--dt-surface);
+  color: var(--dt-text);
+  font-family: 'Mulish', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+`
+
+export const galleryListCss = css`
+  flex: 1;
+  min-height: 0;
+  /* Always there, and in a color that shows on the dark background: the list never looks cut at the bottom */
+  overflow-y: scroll;
+  scrollbar-color: #28B8CE var(--dt-surface);
+  touch-action: pan-y;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 20px 24px;
+  padding: 16px;
+`
+
+export const galleryItemCss = css`
+  max-width: 100%;
+`
+
+/** Half size, to see them at a glance: opened alone from the hub, a dialog has its real size */
+export const galleryDialogCss = css`
+  zoom: 0.5;
+`
+
+export const galleryLabelCss = css`
+  margin-bottom: 8px;
+  color: #FFFFFF;
+  font-family: 'Mulish', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+`
+
+export const galleryErrorCss = css`
+  max-width: 320px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--dt-surface);
+  color: var(--dt-danger);
+  font-family: 'Mulish', sans-serif;
+  font-size: 13px;
 `

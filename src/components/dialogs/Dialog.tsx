@@ -7,6 +7,9 @@ const DialogBackdropContext = createContext<HTMLDivElement | null>(null)
 
 export const useDialogBackdrop = () => useContext(DialogBackdropContext)
 
+/** Inside this context, the dialogs are drawn where they are, always open and without backdrop: the dev tools show them all together */
+export const InlineDialogContext = createContext(false)
+
 export type DialogProps = {
   open: boolean
   backdropCss?: Interpolation<any>,
@@ -18,6 +21,7 @@ export type DialogProps = {
 export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitionDelay = 0.3, rootId = 'root', ...props }: DialogProps) => {
   const theme = useTheme()
   const isPortrait = useIsPortrait()
+  const inline = useContext(InlineDialogContext)
   const [wrapperElement, setWrapperElement] = useState<HTMLDivElement | null>(null)
   const wrapperRef = useCallback((node: HTMLDivElement | null) => setWrapperElement(node), [])
   const [display, setDisplay] = useState(open)
@@ -37,7 +41,7 @@ export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitio
     }
   }, [open, transitionDelay])
 
-  if (!display) return null
+  if (!display && !inline) return null
 
   const root = document.getElementById(rootId)
   if (!root) {
@@ -56,20 +60,26 @@ export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitio
   // game does not provide any theme.buttons.
   const resolvedDialogButtonsCss = [dialogButtonBaseCss, theme.buttons, theme.dialog.buttons]
   const dialogContent = (
-    <div onClick={event => event.stopPropagation()} css={[dialogCss, isPortrait && portraitDialogCss, open ? (theme.dialog.openAnimation ?? dialogShow(transitionDelay)) : (theme.dialog.closeAnimation ?? dialogHide(transitionDelay)), theme.dialog.container]} {...props}>
+    <div onClick={event => event.stopPropagation()} css={[dialogCss, isPortrait && portraitDialogCss, open || inline ? (theme.dialog.openAnimation ?? dialogShow(transitionDelay)) : (theme.dialog.closeAnimation ?? dialogHide(transitionDelay)), theme.dialog.container]} {...props}>
       {children}
     </div>
   )
 
+  const themedDialog = (
+    <ThemeProvider theme={t => ({ ...t, buttons: resolvedDialogButtonsCss })}>
+      <div ref={wrapperRef} css={dialogWrapperCss}>
+        <DialogBackdropContext.Provider value={wrapperElement}>
+          {dialogContent}
+        </DialogBackdropContext.Provider>
+      </div>
+    </ThemeProvider>
+  )
+
+  if (inline) return themedDialog
+
   return createPortal(
     <div css={[backdropStyle(transitionDelay), !open && hide(transitionDelay), backdropCss]} onClick={event => !justDisplayed && onBackdropClick?.(event)}>
-      <ThemeProvider theme={t => ({ ...t, buttons: resolvedDialogButtonsCss })}>
-        <div ref={wrapperRef} css={dialogWrapperCss}>
-          <DialogBackdropContext.Provider value={wrapperElement}>
-            {dialogContent}
-          </DialogBackdropContext.Provider>
-        </div>
-      </ThemeProvider>
+      {themedDialog}
     </div>,
     root
   )
