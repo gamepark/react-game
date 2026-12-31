@@ -7,11 +7,13 @@ import { GameMode, useGameSelector } from '@gamepark/react-client'
 import { FC, useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useKeyDown } from '../../hooks'
+import { useIsPortrait } from '../../hooks/useScreen'
 import { gameContext } from '../GameProvider'
-import { backdrop, displayBackdrop } from '../menus'
+import { backdrop, displayBackdrop, portraitBackdrop } from '../menus'
 import { hide, menuBaseCss, menuFloatingButtonCss, menuFontSize, paletteMenuBaseCss, palettePrimaryButtonCss } from '../menus/menuCss'
 import { Chat } from './Chat'
 import { History } from './History'
+import { useKeyboardSpace } from './useKeyboardSpace'
 
 // Note: local "tabButtonCss" to avoid naming conflict with imported buttonCss from css/
 
@@ -31,9 +33,11 @@ export const JournalTabs: FC<JournalTabsProps> = (props) => {
   const history = useContext(gameContext).logs
   const logEnabled = history !== undefined
   const gameMode = useGameSelector((state) => state.gameMode)
-  const chatEnabled = gameMode !== GameMode.COMPETITIVE && gameMode !== GameMode.TUTORIAL
+  const chatEnabled = gameMode == GameMode.FRIENDLY || gameMode === GameMode.TOURNAMENT
   const [tab, setTab] = useState<JournalTab | undefined>()
   const [isOpen, setOpen] = useState(false)
+  const isPortrait = useIsPortrait()
+  const keyboardSpace = useKeyboardSpace(isPortrait && isOpen)
   useKeyDown('Enter', () => setOpen(true))
   useKeyDown('Escape', () => setOpen(false))
   useEffect(() => {
@@ -48,8 +52,8 @@ export const JournalTabs: FC<JournalTabsProps> = (props) => {
 
   return (
     <>
-      <div css={[backdrop, isOpen && displayBackdrop]} onClick={() => setOpen(false)}/>
-      <div css={[menuFontSize, menuBaseCss, paletteMenuBaseCss, theme.menu?.panel, journalMenu, !isOpen && hide]}>
+      <div css={[backdrop, isPortrait && portraitBackdrop, isOpen && displayBackdrop]} onClick={() => setOpen(false)}/>
+      <div css={[menuFontSize, menuBaseCss, paletteMenuBaseCss, journalMenu, isPortrait && portraitJournal, theme.menu?.panel, theme.journal?.panel, !isOpen && hide]} {...keyboardSpace}>
         <div css={buttonContainer}>
           {chatEnabled && logEnabled && (
             <>
@@ -182,4 +186,13 @@ const journalMenu = css`
   justify-content: flex-end;
   display: flex;
   flex-direction: column;
+`
+
+/** The whole width, beside the button of the menu */
+const portraitJournal = css`
+  width: calc(100dvw - 2.5em);
+
+  button > div {
+    font-size: max(1em, 14px);
+  }
 `

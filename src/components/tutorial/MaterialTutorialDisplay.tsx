@@ -1,16 +1,18 @@
-import { css, ThemeProvider, useTheme } from '@emotion/react'
+import { css, useTheme } from '@emotion/react'
 import { faBackward } from '@fortawesome/free-solid-svg-icons/faBackward'
 import { faForward } from '@fortawesome/free-solid-svg-icons/faForward'
 import { faForwardFast } from '@fortawesome/free-solid-svg-icons/faForwardFast'
 import { faPlay } from '@fortawesome/free-solid-svg-icons/faPlay'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { playTutorialMoves, useGameDispatch } from '@gamepark/react-client'
+import { isActionToAnimate, playTutorialMoves, useGameDispatch, useGameSelector } from '@gamepark/react-client'
 import { isCloseTutorialPopup, isSetTutorialStep, SetTutorialStep } from '@gamepark/rules-api'
 import { maxBy, minBy } from 'es-toolkit'
-import { useEffect } from 'react'
+import { TFunction } from 'i18next'
+import { Children, isValidElement, ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { onSurfaceButtonCss, transformCss } from '../../css'
+import { transformCss } from '../../css'
 import { useLegalMove, useLegalMoves, useMaterialContext, useUndo } from '../../hooks'
+import { useIsPortrait } from '../../hooks/useScreen'
 import { useTutorialStep } from '../../hooks/useTutorialStep'
 import { PlayMoveButton, ThemeButton } from '../buttons'
 import { Dialog } from '../dialogs'
@@ -40,8 +42,12 @@ export const MaterialTutorialDisplay = () => {
 
   const { setFocus } = useFocusContext()
 
+  // The player can play the move of the step without closing its popup first: it closes at once, not when everything the move causes is over
+  const isPlaying = useGameSelector((state) => state.actions?.some((action) => action.playerId === game.players[0] && (action.animation !== undefined || isActionToAnimate(action)))) ?? false
+  const isClosed = !!game.tutorial?.popupClosed || (isPlaying && tutorialStep?.move !== undefined)
+
   useEffect(() => {
-    if (game && !game.tutorial?.popupClosed) {
+    if (game && !isClosed) {
       if (tutorialStep?.focus) {
         setFocus({ materials: [], staticItems: [], locations: [], highlight: true, ...tutorialStep.focus(game, context) })
       } else {
@@ -52,33 +58,42 @@ export const MaterialTutorialDisplay = () => {
     } else {
       setFocus(undefined, false)
     }
-  }, [tutorialStep, game?.tutorial?.popupClosed])
+  }, [tutorialStep, isClosed])
 
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
+  const position = isPortrait ? popup && { y: popup.position?.y, ...popup.portrait?.position } : popup?.position
+
+  const textKeys: string[] = []
+  const trackedT = ((key: string | string[], ...args: unknown[]) => {
+    textKeys.push(...[key].flat())
+    return (t as unknown as (...params: unknown[]) => string)(key, ...args)
+  }) as unknown as TFunction
+  const text = popup?.text(trackedT, game!)
+  if (process.env.NODE_ENV !== 'production') collectTransKeys(text, textKeys)
 
   return (
-    <Dialog open={popup !== undefined && !game?.tutorial?.popupClosed}
+    <Dialog open={popup !== undefined && !isClosed}
             css={[
               tutorialDialogCss,
-              popup?.position && transformCss(`translate(${popup.position.x ?? 0}em, ${popup.position.y ?? 0}em)`),
-              sizeCss(popup?.size),
+              position && transformCss(`translate(${position.x ?? 0}em, ${position.y ?? 0}em)`),
+              isPortrait ? portraitSizeCss(popup?.portrait?.size) : sizeCss(popup?.size),
               theme.tutorial?.container
             ]}
             backdropCss={backdropCss}>
       {popup &&
-        <ThemeProvider theme={theme => ({ ...theme, buttons: onSurfaceButtonCss })}>
-          <div css={[rules, theme.tutorial?.content]}>
-            {passMove && <PlayMoveButton move={passMove} css={passButton}>{tCommon('Pass')}&nbsp;<FontAwesomeIcon icon={faForwardFast}/></PlayMoveButton>}
-            <p>{popup.text(t, game!)}</p>
-            <p css={buttonsLine}>
-              <ThemeButton disabled={!canUndoLastMove} onClick={() => undo()}><FontAwesomeIcon icon={faBackward}/>&nbsp;{tCommon('Previous')}</ThemeButton>
-              {closeTutorialPopup ?
-                <PlayMoveButton move={closeTutorialPopup}>{tCommon('OK')}&nbsp;<FontAwesomeIcon icon={faPlay}/></PlayMoveButton>
-                : <PlayMoveButton move={nextStepMove} disabled={!nextStepMove}>{tCommon('Next')}&nbsp;<FontAwesomeIcon icon={faForward}/></PlayMoveButton>
-              }
-            </p>
-          </div>
-        </ThemeProvider>
+        <div css={[rules, isPortrait && portraitRules, theme.tutorial?.content]}>
+          {process.env.NODE_ENV !== 'production' && <span css={debugKeyCss}>{textKeys.length ? textKeys.join(', ') : `#${game!.tutorial!.step}`}</span>}
+          {passMove && <PlayMoveButton move={passMove} css={passButton}>{tCommon('Pass')}&nbsp;<FontAwesomeIcon icon={faForwardFast}/></PlayMoveButton>}
+          <p>{text}</p>
+          <p css={buttonsLine}>
+            <ThemeButton disabled={!canUndoLastMove} onClick={() => undo()}><FontAwesomeIcon icon={faBackward}/>&nbsp;{tCommon('Previous')}</ThemeButton>
+            {closeTutorialPopup ?
+              <PlayMoveButton move={closeTutorialPopup}>{tCommon('OK')}&nbsp;<FontAwesomeIcon icon={faPlay}/></PlayMoveButton>
+              : <PlayMoveButton move={nextStepMove} disabled={!nextStepMove}>{tCommon('Next')}&nbsp;<FontAwesomeIcon icon={faForward}/></PlayMoveButton>
+            }
+          </p>
+        </div>
       }
     </Dialog>
   )
@@ -99,6 +114,11 @@ const rules = css`
   }
 `
 
+const portraitRules = css`
+  margin: 0 0.4em;
+  font-size: 2.15em;
+`
+
 const backdropCss = css`
   background: none;
   pointer-events: none;
@@ -110,6 +130,26 @@ const passButton = css`
   font-size: 0.7em;
   top: 1em;
   right: 1.8em;
+`
+
+/** Finds the keys of the <Trans i18nKey> elements returned by the text of the popup */
+const collectTransKeys = (node: ReactNode, keys: string[]) => {
+  Children.forEach(node, child => {
+    if (!isValidElement<{ i18nKey?: string | string[], children?: ReactNode }>(child)) return
+    if (child.props.i18nKey) keys.push(...[child.props.i18nKey].flat())
+    collectTransKeys(child.props.children, keys)
+  })
+}
+
+// Debug help in development: the translation keys of the text (or the index of the step when there are none), absolute so that the text is not shifted
+const debugKeyCss = css`
+  position: absolute;
+  top: 0.6em;
+  left: 0.8em;
+  font-size: 0.5em;
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
 `
 
 const buttonsLine = css`
@@ -124,5 +164,11 @@ const tutorialDialogCss = css`
 
 const sizeCss = (size?: { height?: number, width?: number }) => css`
   width: ${size?.width ?? 80}em;
+  ${size?.height !== undefined ? `height: ${size.height}em;` : ''}
+`
+
+const portraitSizeCss = (size?: { height?: number, width?: number }) => css`
+  width: ${size?.width !== undefined ? `${size.width}em` : '95vw'};
+  max-width: 95vw;
   ${size?.height !== undefined ? `height: ${size.height}em;` : ''}
 `

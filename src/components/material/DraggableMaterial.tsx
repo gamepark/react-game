@@ -1,19 +1,52 @@
-import { DragMoveEvent, DragStartEvent, useDndMonitor, useDraggable } from '@dnd-kit/core'
+import { DragMoveEvent, useDndMonitor, useDraggable } from '@dnd-kit/core'
 import { css, Interpolation, Theme } from '@emotion/react'
-import { DisplayedItem, GridBoundaries, isMoveItemsAtOnce, isSelectItem, MaterialItem, MaterialMove, XYCoordinates } from '@gamepark/rules-api'
+import {
+  DisplayedItem,
+  GridBoundaries,
+  isMoveItem,
+  isMoveItemsAtOnce,
+  isSelectItem,
+  MaterialItem,
+  MaterialMove,
+  MoveItemsAtOnce,
+  XYCoordinates
+} from '@gamepark/rules-api'
 import { isEqual } from 'es-toolkit'
+import { mergeRefs } from 'react-merge-refs'
 import React, { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { grabbingCursor, grabCursor } from '../../css'
-import { CanUndo, UndoFunction } from '../../hooks'
+import { CanUndo, UndoFunction, useDraggedItem } from '../../hooks'
 import { useMaterialContextRef, usePlay } from '../../hooks'
-import { getLocationOriginCss, ItemContext } from '../../locators'
+import { getItemLocator, getLocationOriginCss, ItemContext, Locator } from '../../locators'
 import { combineEventListeners, findIfUnique } from '../../utilities'
+import { isPortraitGame } from '../GameProvider/screen/screen'
 import { useScale } from './GameTable'
+import { useGameTableContext } from './GameTable/GameTableContext'
 import { ItemDisplay } from './GameTable/ItemDisplay'
+import { isHeldItemDragged } from './GameTable/ItemSensor'
 import { ItemMenuWrapper } from './ItemMenuWrapper'
 import { MaterialComponentProps } from './MaterialComponent'
 import { isDroppedItem } from './utils/isDroppedItem'
 import { isPlacedOnItem } from './utils/isPlacedOnItem'
+import { useIsAnimating } from './utils/useIsAnimating'
+
+/**
+ * Whether the item being dragged has a move of its own to the very place a "move at once" would take it, in
+ * which case that group move is not the one the drop will play: {@link DropAreaDescription.getBestDropMove}
+ * prefers the single move over the group one, and only falls back to the group when no single move lands on
+ * the drop area.
+ *
+ * Which decides whether the rest of the group follows the drag. A whole team travelling under the pointer and
+ * a single piece landing is the drag saying one thing and the drop doing another, and the drag is the one
+ * that is wrong: it is a preview, and the drop is what actually happens. So the group only follows when it is
+ * really what is about to be played.
+ *
+ * Games where a bunch is dragged as a bunch are unaffected: their rules offer the group move alone, so there
+ * is no single move to shadow it.
+ */
+function hasOwnMoveTo(move: MoveItemsAtOnce, context: ItemContext, legalMoves: MaterialMove[]): boolean {
+  return legalMoves.some(m => isMoveItem(m) && m.itemType === move.itemType && m.itemIndex === context.index && isEqual(m.location, move.location))
+}
 
 export type DraggableMaterialProps<M extends number = number> = {
   index: number
@@ -22,6 +55,9 @@ export type DraggableMaterialProps<M extends number = number> = {
   isFocused?: boolean
   item: MaterialItem
   disabled: boolean
+  /** The locator that displays the item: see {@link MaterialDescription.getLocator} */
+  locator?: Locator
+  isHeldToDrag?: boolean
   positionDeps: unknown
   legalMoves: MaterialMove[]
   animation?: Interpolation<Theme>
@@ -31,11 +67,13 @@ export type DraggableMaterialProps<M extends number = number> = {
 
 function arePropsEqual(prev: DraggableMaterialProps, next: DraggableMaterialProps) {
   if (prev.type !== next.type || prev.index !== next.index || prev.displayIndex !== next.displayIndex) return false
+  if (prev.locator !== next.locator) return false
   // positionDeps === undefined means always recompute
   if (next.positionDeps === undefined) return false
   if (!isEqual(prev.positionDeps, next.positionDeps)) return false
   if (!isEqual(prev.item, next.item)) return false
   if (prev.disabled !== next.disabled) return false
+  if (prev.isHeldToDrag !== next.isHeldToDrag) return false
   if (!isEqual(prev.boundaries, next.boundaries)) return false
   if (prev.isFocused !== next.isFocused) return false
   if (prev.legalMoves !== next.legalMoves) return false
@@ -69,13 +107,13 @@ type DraggableMaterialInnerProps<M extends number = number> = DraggableMaterialP
 }
 
 const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialInnerProps>((
-  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
+  { highlight, type, index, displayIndex, boundaries, isFocused, transform, disabled, locator: _locator, isHeldToDrag, item, legalMoves, positionDeps, animation: animationProp, undo, canUndo, ...props }: DraggableMaterialInnerProps, ref
 ) => {
   const context = useMaterialContextRef()
   const { material, rules } = context
   const description = material[type]!
   const itemContext = useMemo(() => ({ ...context, type, index, displayIndex }), [context, type, index, displayIndex])
-  const locator = context.locators[item.location.type]
+  const locator = getItemLocator(item, itemContext)
   const play = usePlay()
   const menu = description.getItemMenu(item, itemContext, legalMoves)
   const menuAlwaysVisible = description.isMenuAlwaysVisible(item, itemContext)
@@ -122,16 +160,17 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
     hadMenu.current = !!menu
   }, [!menu])
 
-  const [draggedItem, setDraggedItem] = useState<DisplayedItem>()
+  const draggedItem = useDraggedItem()
   const draggedItemContext = useMemo<ItemContext | undefined>(() => draggedItem && { ...context, ...draggedItem }, [draggedItem, context])
   const isDraggingParent = useMemo(() => !!item && !!draggedItemContext &&
       (isPlacedOnItem(item, draggedItemContext) || legalMoves.some((move) =>
         isMoveItemsAtOnce(move) && move.itemType === type && move.indexes.includes(index) && move.indexes.includes(draggedItemContext.index)
         && description.canDrag(move, draggedItemContext) && description.canDrag(move, itemContext)
+        && !hasOwnMoveTo(move, draggedItemContext, legalMoves)
       ))
     , [item, draggedItemContext, legalMoves])
   const [parentTransform, setParentTransform] = useState<XYCoordinates>()
-  transform = transform ?? parentTransform
+  transform = transform ?? (isDraggingParent ? parentTransform : undefined)
 
   // We need to delay a little the default transition removal when dragging starts, otherwise dnd-kit suffers from transform side effect
   // because we opted out from ignoring transform in the configuration (using: "draggable: { measure: getClientRect }")
@@ -146,47 +185,71 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
   }, [!transform])
 
   const scale = useScale()
-  const transformRef = useRef<string>('')
+  const dragDeltaRef = useRef<XYCoordinates | undefined>(undefined)
   if (transform && !ignoreTransform) {
-    const { x, y } = transform
-    transformRef.current = `translate3d(${Math.round(x / scale)}px, ${y ? Math.round(y / scale) : 0}px, 20em)`
+    dragDeltaRef.current = { x: Math.round(transform.x / scale), y: transform.y ? Math.round(transform.y / scale) : 0 }
   }
 
   const isDropped = useMemo(() => isDroppedItem(itemContext), [itemContext])
   const applyTransform = isDropped || isDraggingParent || (!disabled && !ignoreTransform)
-  if (!applyTransform) transformRef.current = ''
+  if (!applyTransform) dragDeltaRef.current = undefined
+  // A held item is lifted over everything. Once dropped, it may stay where it was released until a move takes it
+  // away - or for good, when the move played is not moving it - so it goes down to a lift that keeps it over what
+  // it lies on, but under the menus of the items around it (lifted by 15em, see ItemMenuWrapper).
+  const dragTransform = dragDeltaRef.current
+    && `translate3d(${dragDeltaRef.current.x}px, ${dragDeltaRef.current.y}px, ${transform ? draggedItemLift : droppedItemLift}em)`
   const animation = animationProp
 
-  // Firefox bugs when the animation is immediately followed by the transition: we need to delay by 1 rerender putting back the transition
-  const [animating, setAnimating] = useState(!!animation)
-  useEffect(() => setAnimating(!!animation), [!animation])
+  const animating = useIsAnimating(!!animation)
 
-  const onDragStart = useCallback((event: DragStartEvent) => dataIsDisplayedItem(event.active.data.current) && setDraggedItem(event.active.data.current), [])
+  const onDragStart = useCallback(() => setParentTransform(undefined), [])
   const onDragMove = useCallback((event: DragMoveEvent) => isDraggingParent && setParentTransform(event.delta), [isDraggingParent])
-  const onDragEnd = useCallback(() => {
-    setDraggedItem(undefined)
-    setParentTransform(undefined)
-  }, [])
-  useDndMonitor({ onDragStart, onDragEnd, onDragMove })
+  useDndMonitor({ onDragStart, onDragMove })
+
+  // When the player turns their phone, everything takes its new place at once instead of sliding across the screen
+  const { screen } = context
+  const shownScreen = useRef(screen)
+  const isTurned = shownScreen.current !== screen
+  useEffect(() => {
+    shownScreen.current = screen
+  }, [screen])
+
+  // Two fingers zoom the page from anywhere, also from an item that one finger drags. Only for the games that play in portrait
+  const { zoom: hasTableZoom } = useGameTableContext()
+  const canPinchPage = isPortraitGame() && !hasTableZoom
+
+  // A finger that slides on an item to hold scrolls what is under it. Once the item is taken, only this listener can keep the browser
+  // from scrolling. It is there before the finger comes: Safari ignores the ones added during the gesture
+  const itemRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = itemRef.current
+    if (!isHeldToDrag || !element) return
+    const onTouchMove = (event: TouchEvent) => {
+      if (isHeldItemDragged() && event.cancelable) event.preventDefault()
+    }
+    element.addEventListener('touchmove', onTouchMove, { passive: false })
+    return () => element.removeEventListener('touchmove', onTouchMove)
+  }, [isHeldToDrag])
+  const refs = useMemo(() => mergeRefs([ref, itemRef]), [ref])
 
   const locationOriginCss = getLocationOriginCss(boundaries, locator?.getLocationOrigin(item.location, itemContext))
 
   return <>
-    <ItemDisplay ref={ref} type={type} index={index} displayIndex={displayIndex} item={item}
+    <ItemDisplay ref={refs} type={type} index={index} displayIndex={displayIndex} item={item}
                  isFocused={isFocused}
                  css={[
                    locationOriginCss,
-                   !applyTransform && !animating && transformTransition,
-                   !disabled && noTouchAction,
+                   !applyTransform && !animating && !isTurned && transformTransition,
+                   !disabled && getTouchAction(canPinchPage, isHeldToDrag),
                    !disabled && (transform ? grabbingCursor : grabCursor),
                    animationWrapperCss
                  ]}
-                 dragTransform={applyTransform ? transformRef.current : undefined}
+                 dragTransform={applyTransform ? dragTransform : undefined}
                  animation={animation}
                  highlight={highlight ?? (!draggedItem && (!disabled || onShortClickMove !== undefined || onLongClickMove !== undefined))}
                  {...props}
                  onShortClick={unselect ?? onShortClickMove} onLongClick={onLongClickMove}/>
-    {menu && (menuAlwaysVisible || item.selected) &&
+    {!animation && menu && (menuAlwaysVisible || item.selected) &&
       <ItemMenuWrapper item={item} itemContext={itemContext} description={description} {...props} css={locationOriginCss}>{menu}</ItemMenuWrapper>
     }
   </>
@@ -194,6 +257,9 @@ const DraggableMaterialInnerBase = forwardRef<HTMLDivElement, DraggableMaterialI
 DraggableMaterialInnerBase.displayName = 'DraggableMaterialInner'
 
 const DraggableMaterialInner = memo(DraggableMaterialInnerBase)
+
+const draggedItemLift = 20
+const droppedItemLift = 5
 
 const animationWrapperCss = css`
   transform-style: preserve-3d;
@@ -207,9 +273,25 @@ const noTouchAction = css`
   touch-action: none;
 `
 
+const pinchTouchAction = css`
+  touch-action: pinch-zoom;
+`
+
+const panTouchAction = css`
+  touch-action: pan-x pan-y;
+`
+
+const panAndPinchTouchAction = css`
+  touch-action: pan-x pan-y pinch-zoom;
+`
+
+const getTouchAction = (canPinchPage: boolean, isHeldToDrag?: boolean) => isHeldToDrag
+  ? canPinchPage ? panAndPinchTouchAction : panTouchAction
+  : canPinchPage ? pinchTouchAction : noTouchAction
+
 const transformTransition = css`
   > * {
-    transition: transform 0.2s ease-in-out;
+    transition: transform var(--gp-layout-duration, 0.2s) ease-in-out;
   }
 `
 

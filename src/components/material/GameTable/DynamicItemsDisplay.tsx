@@ -15,8 +15,9 @@ import { merge } from 'es-toolkit'
 import { useContext, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MaterialContextRefContext, useAnimations, useLegalMoves, useMaterialContext, useUndo } from '../../../hooks'
-import { ItemContext } from '../../../locators'
+import { displayedItems, getItemLocator, ItemContext } from '../../../locators'
 import { gameContext } from '../../GameProvider'
+import { getDisplayedView, getGameView } from '../../view'
 import { MaterialGameAnimations } from '../animations'
 import { DraggableMaterial } from '../DraggableMaterial'
 import { useFocusContext } from './focus'
@@ -47,6 +48,10 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
   const legalMoves = useLegalMoves<MaterialMove>()
   const [undo, canUndo] = useUndo<MaterialMove>()
 
+  // Record what is on screen, so that a locator handed a game state can tell it apart from the copies
+  // animations simulate moves on (see PileLocator.cleanUpPile).
+  displayedItems.track(type, items)
+
   // Stable ref to the latest context — children read from this without subscribing
   const contextRef = useRef(context)
   contextRef.current = context
@@ -58,6 +63,13 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
     (isMoveItemType(type)(animation.move) && (animation.move as MoveItem).reveal !== undefined)
     || (isMoveItemTypeAtOnce(type)(animation.move) && (animation.move as MoveItemsAtOnce).reveal !== undefined)
   )
+
+  // Dynamic items are memoized on their position dependencies, and legalMoves has already collapsed to the stable
+  // EMPTY_MOVES constant by the time the displayed state reaches isOver(). Adding it to the dependencies gives every
+  // item a re-render signal at the game-over transition, so whatever a description draws only once the game is over
+  // (e.g. the end-of-game score printed on a card by getItemExtraCss) appears without reloading the page.
+  // Symmetrical to the gameOver prop of StaticItemsDisplay.
+  const gameOver = context.rules.isOver()
 
   // Pre-compute item animations: build a map of animation CSS per item key
   const itemAnimations = useRef(new Map<string, Interpolation<Theme>>())
@@ -96,19 +108,23 @@ const DynamicItemsTypeDisplay = ({ type, items, boundaries, ...props }: DynamicI
 
       return [...Array(item.quantity ?? 1)].map((_, displayIndex) => {
         const itemContext: ItemContext = { ...context, type, index, displayIndex }
-        const locator = context.locators[revealedItem.location.type]
-        if (locator?.ignore(revealedItem, itemContext)) return null
+        const locator = getItemLocator(revealedItem, itemContext)
+        const animation = itemAnimations.current.get(`${index}_${displayIndex}`)
+        // An item whose parent no longer exists cannot be positioned (e.g. a card deleted together with the
+        // tokens placed on it). Hide it immediately, even if a delete animation is still running on it.
+        if (locator?.hasMissingParent(revealedItem, itemContext)) return null
+        if (!animation && (locator?.hide(revealedItem, itemContext) || locator?.ignore(revealedItem, itemContext))) return null
         const isFocused = focus?.materials.some(material =>
           material.type === type && material.getIndexes().includes(index)
         )
         const disabled = !legalMoves.some(move => description.canDrag(move, itemContext))
         const rawPositionDeps = locator?.getFullPositionDependencies(revealedItem.location, context)
-        const positionDeps = rawPositionDeps === undefined ? undefined : [rawPositionDeps, context.rules.game.view]
-        const animation = itemAnimations.current.get(`${index}_${displayIndex}`)
+        const positionDeps = rawPositionDeps === undefined ? undefined : [rawPositionDeps, getDisplayedView(context.rules), getGameView(context.rules), gameOver, context.screen]
         return <DraggableMaterial key={`${type}_${index}_${displayIndex}`}
                                   highlight={description.highlight(revealedItem, itemContext)}
                                   type={type} index={index} displayIndex={displayIndex} isFocused={isFocused}
-                                  item={revealedItem} disabled={disabled} positionDeps={positionDeps}
+                                  item={revealedItem} disabled={disabled} locator={locator} positionDeps={positionDeps}
+                                  isHeldToDrag={!disabled && description.isHeldToDrag(revealedItem, itemContext)}
                                   legalMoves={legalMoves}
                                   animation={animation}
                                   undo={undo} canUndo={canUndo}

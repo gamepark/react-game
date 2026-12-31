@@ -1,4 +1,4 @@
-import { datadogLogs, StatusType } from '@datadog/browser-logs'
+import { ConsoleApiName, datadogLogs, StatusType } from '@datadog/browser-logs'
 import { css, Global, Theme, ThemeProvider } from '@emotion/react'
 import { LocalGameProvider, LocalGameProviderProps, RemoteGameProvider, TRPCProvider } from '@gamepark/react-client'
 import { merge } from 'es-toolkit'
@@ -6,14 +6,26 @@ import { PropsWithChildren, useEffect } from 'react'
 import { BackgroundTheme, defaultTheme } from '../../css'
 import { normalize } from '../../css/normalize'
 import { DeepPartial } from '../../utilities'
+import { redirectToPlatformGamePage } from '../../utilities/platform.util'
 import { setupTranslation } from '../../utilities/translation.util'
+import { DefaultMaterialGameSounds } from '../material'
 import { isMaterialTutorial } from '../tutorial'
 import { wrapRulesWithTutorial } from '../tutorial/TutorialRulesWrapper'
-import { GameContext, gameContext } from './GameContext'
+import { wrapRulesWithViews } from '../view'
+import { ConnectionStatusReporter } from './ConnectionStatusReporter'
+import { GameContext } from './GameContext'
+import { GameErrorBoundary } from './GameErrorBoundary'
+import { getGameOrientation, setGameOrientation } from './screen/screen'
+import { ScreenProvider } from './screen/ScreenProvider'
+import { SoundsMutedSync } from './SoundsMutedSync'
+import { translateMaterial } from './translateMaterial'
+import { TutorialProgressReporter } from './TutorialProgressReporter'
 
 const query = new URLSearchParams(window.location.search)
 const gameId = query.get('game')
 const locale = query.get('locale') || 'en'
+// Before anything loads: a game opened directly on its subdomain is played in its platform page
+const leavingForPlatform = redirectToPlatformGamePage()
 
 export type GameProviderProps<Game = any, GameView = Game, Move = string, MoveView = Move, PlayerId extends number = number>
   = LocalGameProviderProps<Game, GameView, Move, MoveView, PlayerId> & GameContext<Game, Move, PlayerId> & {
@@ -24,6 +36,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   { materialI18n, theme = {}, children, ...props }: PropsWithChildren<GameProviderProps<Game, GameView, Move, MoveView, PlayerId>>
 ) => {
   setupTranslation(props.game)
+  initDatadog(props.game)
 
   useEffect(() => {
     if (isMaterialTutorial(props.tutorial)) {
@@ -31,38 +44,63 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
     }
   }, [props.tutorial, props.Rules])
 
-  if (props.material && materialI18n && locale in materialI18n) {
-    merge(props.material, materialI18n[locale])
-  }
+  // Before anything reads the state: the first view must be there when the table is drawn
+  if (props.views) wrapRulesWithViews(props.views, props.Rules)
+
+  setGameOrientation(getGameOrientation(props))
+
+  if (leavingForPlatform) return null
+
+  translateMaterial(props.material, materialI18n?.[locale], props.portrait?.material, props.portrait?.materialI18n?.[locale])
+  // Mounted inside the game provider, never above it: both providers are what supply the redux store, and the
+  // sounds read the game state through it. Built once here rather than written into each branch, so the two
+  // cannot drift apart.
+  const content = <>{children}<DefaultMaterialGameSounds/><SoundsMutedSync/></>
   return (
-    <gameContext.Provider value={props as GameContext}>
-        <ThemeProvider theme={merge(defaultTheme, theme)}>
+    <GameErrorBoundary>
+      <ScreenProvider context={props as GameContext}>
+        <ThemeProvider theme={merge(defaultTheme, theme) as Theme}>
           <Global styles={[normalize, globalCss]}/>
           <TRPCProvider>
             {gameId ?
-              <RemoteGameProvider gameId={gameId} {...props}>{children}</RemoteGameProvider> :
-              <LocalGameProvider {...props}>{children}</LocalGameProvider>
+              <RemoteGameProvider gameId={gameId} {...props}>{content}<ConnectionStatusReporter/></RemoteGameProvider> :
+              <LocalGameProvider {...props}>{content}<TutorialProgressReporter/></LocalGameProvider>
             }
           </TRPCProvider>
         </ThemeProvider>
-    </gameContext.Provider>
+      </ScreenProvider>
+    </GameErrorBoundary>
   )
 }
 
 // Init Datadog logs
-if (process.env.NODE_ENV === 'production') {
+const consoleLevelsByLogLevel: Record<string, ConsoleApiName[]> = {
+  [StatusType.debug]: ['debug', 'info', 'warn', 'error', 'log'],
+  [StatusType.info]: ['info', 'warn', 'error', 'log'],
+  [StatusType.warn]: ['warn', 'error'],
+  [StatusType.error]: ['error']
+}
+
+function getForwardConsoleLogs(): ConsoleApiName[] {
+  return consoleLevelsByLogLevel[process.env.LOGGER_LEVEL as StatusType] ?? consoleLevelsByLogLevel[StatusType.error]
+}
+
+let datadogInitialized = false
+
+function initDatadog(service: string) {
+  if (datadogInitialized || process.env.NODE_ENV !== 'production') return
+  datadogInitialized = true
   datadogLogs.init({
     clientToken: process.env.DATADOG_CLIENT_TOKEN ?? 'pubdb04a43151132f11ed7347e785e3902a',
-    site: 'datadoghq.eu'
+    site: 'datadoghq.eu',
+    service,
+    version: process.env.VERSION,
+    beforeSend: (event) => !event.message?.includes('sockjs') && !event.message?.includes('Script error') && !event.message?.includes('Fetch error'),
+    forwardConsoleLogs: getForwardConsoleLogs()
   })
   datadogLogs.logger.setLevel(process.env.LOGGER_LEVEL as StatusType || StatusType.error)
-  // The following code may be removed later, see: https://github.com/DataDog/browser-sdk/issues/400
-  const buildMessage = (message?: any, ...optionalParams: any[]) => [message, ...optionalParams].map(param => JSON.stringify(param, undefined, 2)).join(' ')
-  console.log = (message?: any, ...optionalParams: any[]) => datadogLogs.logger.log(buildMessage(message, optionalParams), { origin: 'console' })
-  console.debug = (message?: any, ...optionalParams: any[]) => datadogLogs.logger.debug(buildMessage(message, optionalParams), { origin: 'console' })
-  console.info = (message?: any, ...optionalParams: any[]) => datadogLogs.logger.info(buildMessage(message, optionalParams), { origin: 'console' })
-  console.warn = (message?: any, ...optionalParams: any[]) => datadogLogs.logger.warn(buildMessage(message, optionalParams), { origin: 'console' })
-  console.error = (message?: any, ...optionalParams: any[]) => datadogLogs.logger.error(buildMessage(message, optionalParams), { origin: 'console' })
+  // Lets the logs of one game be found from a player's report (the game id is in the platform's game page URL)
+  if (gameId) datadogLogs.setGlobalContextProperty('gameId', gameId)
 }
 
 const globalCss = (theme: Theme) => css`
@@ -92,10 +130,20 @@ const globalCss = (theme: Theme) => css`
     --gp-scale: 1;
   }
 
-  @media only screen and (min-height: 600px) {
+  /* Scale down the UI chrome on desktop only. A phone is small in at least one dimension whatever
+     its orientation, so both dimensions must be tested (testing the height alone matched portrait). */
+  @media only screen and (min-width: 600px) and (min-height: 600px) {
     :root {
       --gp-scale: 0.8;
     }
+  }
+
+  html, body {
+    /* iOS Safari: prevent the bottom-edge swipe from revealing the navigation bar
+       and the top-edge swipe from triggering pull-to-refresh. Without this, a drag
+       gesture that starts near the bottom collapses the page. */
+    overscroll-behavior: none;
+    overscroll-behavior-y: none;
   }
 
   html {
@@ -109,6 +157,12 @@ const globalCss = (theme: Theme) => css`
   body {
     margin: 0;
     font-family: var(--gp-font-family);
+    font-size: 1vh;
+    font-size: 1dvh;
+    /* iOS Safari: lock the body in place so the bottom bar doesn't intrude during drags. */
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
   }
 
   #root {

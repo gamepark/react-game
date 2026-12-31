@@ -2,6 +2,7 @@ import { css, useTheme } from '@emotion/react'
 import { MaterialMoveBuilder, RulesHelpDisplay } from '@gamepark/rules-api'
 import { useContext } from 'react'
 import { usePlay } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { gameContext } from '../../GameProvider'
 import displayHelp = MaterialMoveBuilder.displayHelp
 
@@ -14,10 +15,11 @@ export const RulesHelpDialogContent = (
 ) => {
   const play = usePlay()
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const context = useContext(gameContext)
   const RulesHelp = context.rulesHelp?.[helpDisplay.ruleId]
-  return <div css={helpDialogCss}>
-    <div css={[helpDialogContentCss, theme.dialog.content]}>
+  return <div css={[helpDialogCss, isPortrait && portraitHelpCss, theme.dialog.helpLayout]}>
+    <div css={[helpDialogContentCss, isPortrait && portraitHelpContentCss, theme.dialog.content]}>
       {RulesHelp ?
         <RulesHelp close={() => play(displayHelp(undefined), { transient: true })}/>
         : <>
@@ -34,6 +36,22 @@ const helpDialogCss = css`
   padding: 3em;
   max-width: inherit;
   max-height: inherit;
+`
+
+/** A vertical screen: the picture above the text. Both scroll together */
+export const portraitHelpCss = css`
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2em;
+  padding: 3em 1.5em 1.6em;
+  overflow-y: auto;
+`
+
+export const portraitHelpContentCss = css`
+  flex: none;
+  width: 100%;
+  margin: 0;
+  overflow: visible;
 `
 
 export const helpDialogContentCss = css`

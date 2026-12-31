@@ -20,7 +20,8 @@ import { partition } from 'es-toolkit/compat'
 import { TFunction } from 'i18next'
 import { ComponentType, HTMLAttributes, ReactNode } from 'react'
 import { Trans } from 'react-i18next'
-import { getItemFromContext, ItemContext, Locator, MaterialContext } from '../../locators'
+import { getItemFromContext, getItemLocator, ItemContext, Locator, MaterialContext } from '../../locators'
+import { DefaultHelpDisplay } from '../dialogs'
 import { defaultElevation, getElevationKeyframes } from './animations'
 import { ComponentDescription } from './ComponentDescription'
 import { ItemButtonProps, ItemMenuButton } from './ItemMenuButton'
@@ -30,19 +31,36 @@ export type MaterialHelpProps<P extends number = number, M extends number = numb
   closeDialog: () => void
 } & Omit<MaterialHelpDisplay<P, M, L>, 'type'>
 
+export type MaterialHelpDisplayProps<P extends number = number, M extends number = number, L extends number = number> = {
+  item: Partial<MaterialItem<P, L>>
+  itemType: M
+  itemIndex?: number
+  displayIndex?: number
+  closeDialog: () => void
+}
+
 export type MaterialContentProps<ItemId = any, M extends number = number> = {
   itemId: ItemId,
   itemIndex?: number
+  displayIndex?: number
   type?: M
   highlight?: boolean
+  /** Whether material with 2 faces shows its back. Undefined when it is not known, or while an animation may turn it over: both faces are then highlighted. */
+  flipped?: boolean
   playDown?: boolean
   preview?: boolean
+  /**
+   * What material with 2 faces displays on its back face (see {@link FlatMaterialDescription}), where children
+   * are displayed on its front face. Which of the two a location goes to is decided by whoever renders the item,
+   * from the face the location belongs to (see {@link Locator.getParentFace}).
+   */
+  backChildren?: ReactNode
 } & HTMLAttributes<HTMLElement>
 
 /**
  * Base class to describe the material in a game
  */
-export abstract class MaterialDescription<P extends number = number, M extends number = number, L extends number = number, ItemId = any>
+export abstract class MaterialDescription<P extends number = number, M extends number = number, L extends number = number, ItemId = any, R extends number = number, V extends number = number>
   extends ComponentDescription<ItemId> {
   /**
    * Content of the help dialog opened when an item is clicked
@@ -50,9 +68,23 @@ export abstract class MaterialDescription<P extends number = number, M extends n
   help?: ComponentType<MaterialHelpProps<P, M, L>>
 
   /**
+   * Custom component to render the item display area in the help dialog.
+   * Replaces the default item rendering (left side of the dialog).
+   * Use this to customize item positioning, show multiple items, add overlays, etc.
+   */
+  helpDisplay: ComponentType<MaterialHelpDisplayProps<P, M, L>> = DefaultHelpDisplay
+
+  /**
+   * When true, the items of this type that are placed on a parent item (see {@link Locator.parentItemType}) are also
+   * displayed on it in the help dialog of the parent, the same way {@link LocationDescription.displayInParentItemHelp}
+   * does for locations. Example: what was written on a player sheet, in the help of the sheet.
+   */
+  displayInParentItemHelp = false
+
+  /**
    * The React component to display
    */
-  abstract content: (props: MaterialContentProps<ItemId>) => ReactNode
+  abstract content: (props: MaterialContentProps<ItemId, M>) => ReactNode
 
   /**
    * If the component can be moved (token, cards...) or not (writing)
@@ -62,12 +94,12 @@ export abstract class MaterialDescription<P extends number = number, M extends n
   /**
    * See {@link getStaticItems}
    */
-  staticItem?: MaterialItem<P, L>
+  staticItem?: MaterialItem<P, L, ItemId>
 
   /**
    * See {@link getStaticItems}
    */
-  staticItems: MaterialItem<P, L>[] = []
+  staticItems: MaterialItem<P, L, ItemId>[] = []
 
   /**
    * Return any items to display that are not part of the game state because they never move (board or unlimited stockpiles for instance).
@@ -76,7 +108,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param {MaterialContext} _context Context of the game
    * @returns {MaterialItem[]} the extra items to display
    */
-  getStaticItems(_context: MaterialContext<P, M, L>): MaterialItem<P, L>[] {
+  getStaticItems(_context: MaterialContext<P, M, L, R, V>): MaterialItem<P, L, ItemId>[] {
     return this.staticItem ? [this.staticItem] : this.staticItems
   }
 
@@ -92,7 +124,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param _context Context of the game
    * @returns The location to animate from/to
    */
-  getStockLocation(_item: MaterialItem<P, L>, _context: MaterialContext<P, M, L>): Location<P, L> | undefined {
+  getStockLocation(_item: MaterialItem<P, L, ItemId>, _context: MaterialContext<P, M, L, R, V>): Location<P, L> | undefined {
     return this.stockLocation
   }
 
@@ -113,7 +145,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param _item The item that contains the locations
    * @param _context Context of the game
    */
-  getLocations(_item: MaterialItem<P, L>, _context: ItemContext<P, M, L>): Location<P, L>[] {
+  getLocations(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): Location<P, L>[] {
     return this.location ? [this.location] : this.locations
   }
 
@@ -123,7 +155,18 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param _move The move to consider
    * @param _context Context of the item
    */
-  canDrag(_move: MaterialMove<P, M, L>, _context: ItemContext<P, M, L>): boolean {
+  canDrag(_move: MaterialMove<P, M, L, R, V>, _context: ItemContext<P, M, L, R, V>): boolean {
+    return false
+  }
+
+  /**
+   * Whether a finger must be held still for a short time on an item before it can drag it. For the items lying where a finger
+   * slides something else, like a scrolling area. A mouse always drags at once.
+   *
+   * @param _item The item
+   * @param _context Context of the item
+   */
+  isHeldToDrag(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): boolean {
     return false
   }
 
@@ -133,7 +176,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param move The move to consider
    * @param context Context of the item
    */
-  canLongClick(move: MaterialMove<P, M, L>, context: ItemContext<P, M, L>): boolean {
+  canLongClick(move: MaterialMove<P, M, L, R, V>, context: ItemContext<P, M, L, R, V>): boolean {
     return (isMoveItem(move) || isDeleteItem(move) || isRoll(move)) && move.itemType === context.type && move.itemIndex === context.index
   }
 
@@ -143,7 +186,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param move The move to consider
    * @param context Context of the item
    */
-  canShortClick(move: MaterialMove<P, M, L>, context: ItemContext<P, M, L>): boolean {
+  canShortClick(move: MaterialMove<P, M, L, R, V>, context: ItemContext<P, M, L, R, V>): boolean {
     return isSelectItem(move) && move.itemType === context.type && move.itemIndex === context.index
   }
 
@@ -152,7 +195,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    *
    * @param _context Context of the item
    */
-  getShortClickMove(_context: ItemContext<P, M, L>): MaterialMove<P, M, L> | undefined {
+  getShortClickMove(_context: ItemContext<P, M, L, R, V>): MaterialMove<P, M, L, R, V> | undefined {
     return undefined
   }
 
@@ -161,7 +204,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    *
    * @param _context Context of the item
    */
-  getShortClickLocalMove(_context: ItemContext<P, M, L>): MaterialMove<P, M, L> | undefined {
+  getShortClickLocalMove(_context: ItemContext<P, M, L, R, V>): MaterialMove<P, M, L, R, V> | undefined {
     return undefined
   }
 
@@ -177,8 +220,20 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param _context Context of the item
    * @returns {number} The thickness
    */
-  getThickness(_item: MaterialItem<P, L>, _context: ItemContext<P, M, L>): number {
+  getThickness(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): number {
     return this.thickness
+  }
+
+  /**
+   * The rotation around the vertical axis that shows the face of the item that is up, in degrees: 180 for an item that
+   * shows its back (see {@link FlatMaterialDescription}). The items laid on a face of this item turn with it
+   * (see {@link Locator.getItemParentFace}).
+   * @param _item The item
+   * @param _context Context of the item
+   * @returns {number} The rotation, in degrees
+   */
+  getFaceRotation(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): number {
+    return 0
   }
 
   /**
@@ -187,7 +242,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param _context Context of the item
    * @returns The css, using Emotion framework
    */
-  getItemExtraCss(_item: MaterialItem<P, L>, _context: ItemContext<P, M, L>): Interpolation<Theme> {
+  getItemExtraCss(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): Interpolation<Theme> {
     return
   }
 
@@ -197,7 +252,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param _context Context of the item
    * @return true if the item should be highlighted
    */
-  highlight(_item: MaterialItem<P, L>, _context: ItemContext<P, M, L>): boolean | undefined {
+  highlight(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): boolean | undefined {
     return
   }
 
@@ -208,9 +263,30 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param context Context of the item
    * @return The move to play to open the help dialog
    */
-  displayHelp(item: MaterialItem<P, L>, context: ItemContext<P, M, L>): MaterialMove<P, M, L> | undefined {
+  displayHelp(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>): MaterialMove<P, M, L, R, V> | undefined {
     const { type, index, displayIndex } = context
     return displayMaterialHelp(type, item, index, displayIndex)
+  }
+
+  /**
+   * Whether the item shows its back face on the game table. Only material with 2 faces ever does
+   * (see {@link FlatMaterialDescription}), hence false here.
+   * @param _item The item
+   * @param _context Context of the item
+   * @returns true if the face the player sees is the back of the item
+   */
+  isFlippedOnTable(_item: Partial<MaterialItem<P, L, ItemId>>, _context: MaterialContext<P, M, L, R, V>): boolean {
+    return false
+  }
+
+  /**
+   * Whether the item shows its back face in the help dialog. See {@link isFlippedOnTable}.
+   * @param _item The item
+   * @param _context Context of the item
+   * @returns true if the face the player sees is the back of the item
+   */
+  isFlippedInDialog(_item: Partial<MaterialItem<P, L, ItemId>>, _context: MaterialContext<P, M, L, R, V>): boolean {
+    return false
   }
 
   /**
@@ -219,14 +295,30 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param context Context of the item
    * @returns {string[]} a list of CSS transformations
    */
-  getItemTransform(item: MaterialItem<P, L>, context: ItemContext<P, M, L>): string[] {
+  getItemTransform(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>): string[] {
     const transform = ['translate(-50%, -50%)']
-    const locator = context.locators[item.location.type]
+    const locator = getItemLocator(item, context)
     if (locator) {
       transform.push(...locator.placeItem(item, context))
-      if (locator.hide(item, context)) transform.push('scale(0)')
     }
     return transform
+  }
+
+  /**
+   * The locator that displays an item: where it is, whether it is hidden, how it grows when it is hovered, where it comes from in an animation.
+   * By default, the one of its location. Override it to display some items somewhere else for a while, although they do not move in the
+   * game: the cards of an army spread on a panel while the player must choose one of them, for instance. They remain the items of the
+   * game: they are dragged and dropped like any other.
+   *
+   * It is also asked where an item is about to go, during its animation: judge from the item and the context received.
+   * Always return the same instances: an item is rendered again when its locator changes.
+   *
+   * @param item Item to display
+   * @param context Context of the item
+   * @returns The locator to use, undefined when the location of the item has none
+   */
+  getLocator(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>): Locator<P, M, L, R, V> | undefined {
+    return context.locators[item.location.type]
   }
 
   /**
@@ -235,7 +327,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param _context Context of the item
    * @returns {string[]} a list of CSS transformations
    */
-  getHoverTransform(_item: MaterialItem<P, L>, _context: ItemContext<P, M, L>): string[] {
+  getHoverTransform(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): string[] {
     return []
   }
 
@@ -245,7 +337,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
    * @param dragMoves Legal moves filtered to only keep those that allows the item to be dragged
    * @return All the locations where the item can be dropped
    */
-  getDropLocations(context: ItemContext<P, M, L>, dragMoves: MaterialMove<P, M, L>[]): Location<P, L>[] {
+  getDropLocations(context: ItemContext<P, M, L, R, V>, dragMoves: MaterialMove<P, M, L, R, V>[]): Location<P, L>[] {
     const locations: Location<P, L>[] = []
     const [itemMoves, otherMoves] = partition(dragMoves, isMovementOfItem)
     const itemMovesByType = groupBy(itemMoves, (move) =>
@@ -263,7 +355,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
     return locations
   }
 
-  getMoveDropLocations(context: ItemContext<P, M, L>, move: MaterialMove<P, M, L>): Location<P, L>[] {
+  getMoveDropLocations(context: ItemContext<P, M, L, R, V>, move: MaterialMove<P, M, L, R, V>): Location<P, L>[] {
     if (isMoveItem(move) && move.location.type !== undefined) {
       return [move.location as Location<P, L>]
     } else if (isDeleteItem(move)) {
@@ -273,22 +365,22 @@ export abstract class MaterialDescription<P extends number = number, M extends n
     return []
   }
 
-  getTooltip(item: MaterialItem<P, L>, t: TFunction, _context: ItemContext<P, M, L>): string | null | undefined {
+  getTooltip(item: MaterialItem<P, L, ItemId>, t: TFunction, _context: ItemContext<P, M, L, R, V>): string | null | undefined {
     if (item.quantity) return t('quantity.tooltip', { n: item.quantity, ns: 'common' })
     return
   }
 
   menuAlwaysVisible = false
 
-  isMenuAlwaysVisible(_item: MaterialItem<P, L>, _context: ItemContext<P, M, L>): boolean {
+  isMenuAlwaysVisible(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): boolean {
     return this.menuAlwaysVisible
   }
 
-  getItemMenu(_item: MaterialItem<P, L>, _context: ItemContext<P, M, L>, _legalMoves: MaterialMove<P, M, L>[]): ReactNode {
+  getItemMenu(_item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>, _legalMoves: MaterialMove<P, M, L, R, V>[]): ReactNode {
     return
   }
 
-  getHelpButton(item: MaterialItem<P, L>, context: ItemContext<P, M, L>, props: Partial<ItemButtonProps> = {}) {
+  getHelpButton(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>, props: Partial<ItemButtonProps> = {}) {
     return <ItemMenuButton
       label={<Trans ns="common" i18nKey="Help"/>}
       move={this.displayHelp(item, context)}
@@ -301,7 +393,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
   getAnimationCss(animationKeyframes: Keyframes, duration: number): Interpolation<Theme> {
     const elevationArc = getElevationKeyframes(defaultElevation)
     return css`
-      animation: ${elevationArc} ${duration}s ease-in-out forwards;
+      animation: ${elevationArc} ${duration}s linear infinite;
 
       > * {
         animation: ${animationKeyframes} ${duration}s ease-in-out forwards;
@@ -309,7 +401,7 @@ export abstract class MaterialDescription<P extends number = number, M extends n
     `
   }
 
-  getHelpDisplayExtraCss(_item: Partial<MaterialItem<P, L>>, _context: ItemContext<P, M, L>): Interpolation<Theme> {
+  getHelpDisplayExtraCss(_item: Partial<MaterialItem<P, L, ItemId>>, _context: ItemContext<P, M, L, R, V>): Interpolation<Theme> {
     return
   }
 }
@@ -318,6 +410,6 @@ function isMovementOfItem<P extends number, M extends number, L extends number>(
   return isMoveItem(move) || isMoveItemsAtOnce(move)
 }
 
-export type MaterialDescriptionRecord<P extends number = number, M extends number = number, L extends number = number> = Record<M, MaterialDescription<P, M, L>>
+export type MaterialDescriptionRecord<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number> = Record<M, MaterialDescription<P, M, L, any, R, V>>
 
 

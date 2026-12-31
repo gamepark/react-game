@@ -1,4 +1,4 @@
-import { Action, LocalMoveType, MaterialGame, MaterialMove, MoveKind, PlayMoveContext, RulesCreator, SetTutorialStep } from '@gamepark/rules-api'
+import { Action, isSetTutorialStep, LocalMoveType, MaterialGame, MaterialMove, MoveKind, PlayMoveContext, RulesCreator, SetTutorialStep } from '@gamepark/rules-api'
 import { sample } from 'es-toolkit'
 import { MaterialTutorial, TutorialStep } from './MaterialTutorial'
 
@@ -72,7 +72,22 @@ export function wrapRulesWithTutorial(tutorial: MaterialTutorial, Rules: RulesCr
 
   Rules.prototype.play = function (move: MaterialMove, context?: PlayMoveContext) {
     const game = this.game as MaterialGame
+    // A tutorial only ever moves forward. A step that is not ahead of the current one is a popup button played
+    // twice: the button is still on screen, holding the step it was rendered with, while the game has already
+    // moved on - a double click, or a click on a device slow enough to render the next step after the 300ms the
+    // button guards itself with. Such a move takes the tutorial back to a step it has left behind, and a step
+    // waiting for a move the opponent has already played is a step nobody has anything to play in: the tutorial
+    // would be stuck there for good, whatever the player clicks.
+    if (isSetTutorialStep(move) && game.tutorial && move.step <= game.tutorial.step) return []
     const consequences = play.bind(this)(move, context)
+
+    if (isSetTutorialStep(move) && game.tutorial) {
+      const step = tutorial.steps[game.tutorial.step]
+      if (step) {
+        game.view = step.view
+      }
+    }
+
     if (!context?.local && move.kind !== MoveKind.LocalMove && game.tutorial && game.tutorial.step < tutorial.steps.length) {
       const step = tutorial.steps[game.tutorial.step]
       if (step.move) {
@@ -126,6 +141,21 @@ export function wrapRulesWithTutorial(tutorial: MaterialTutorial, Rules: RulesCr
       return false
     }
     return canUndo.bind(this)(action, consecutiveActions)
+  }
+
+  const restoreTransientState = Rules.prototype.restoreTransientState
+
+  /**
+   * After an undo, the state is rebuilt by replaying the actions, which gives each step its view, then the transient state
+   * of the state before the undo is restored, its view included: the view of the step left behind. Back on another step,
+   * the view is the one of that step; on the same step, the view the player chose stays.
+   */
+  Rules.prototype.restoreTransientState = function (previousState: MaterialGame) {
+    restoreTransientState?.bind(this)(previousState)
+    const game = this.game as MaterialGame
+    if (game.tutorial && previousState.tutorial && game.tutorial.step !== previousState.tutorial.step) {
+      game.view = tutorial.steps[game.tutorial.step]?.view
+    }
   }
 
   Rules.prototype.randomize = function (move: MaterialMove) {

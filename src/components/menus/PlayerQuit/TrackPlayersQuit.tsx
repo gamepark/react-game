@@ -1,10 +1,6 @@
-import { useTheme } from '@emotion/react'
-import { Player, PlayerQuitReason, useGameSelector, useMe } from '@gamepark/react-client'
+import { Player, useGameSelector } from '@gamepark/react-client'
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { usePlayerName } from '../../../hooks'
-import { Dialog } from '../../dialogs'
-import { menuButtonCss, menuDialogCss, paletteMenuButtonCss } from '../menuCss'
+import { PlayerQuitDialog } from './PlayerQuitDialog'
 
 export const TrackPlayersQuit = () => {
   const players = useGameSelector((state) => state.players)
@@ -12,27 +8,11 @@ export const TrackPlayersQuit = () => {
 }
 
 const TrackPlayerQuit = ({ player }: { player: Player }) => {
-  const { t } = useTranslation('common')
-  const theme = useTheme()
   const [open, setOpen] = useState(false)
-  const me = useMe()
-  const playerName = usePlayerName(player.id)
   const [alreadyQuit] = useState(player.quit)
   useEffect(() => {
     if (!alreadyQuit && player.quit) setOpen(true)
   }, [player.quit])
   if (!player.quit) return null
-  return <Dialog css={menuDialogCss} open={open}>
-    <p>{player.userId === me?.user.id ? (
-      player.quitReason === PlayerQuitReason.Ejected ?
-        t('quit.you.ejected')
-        : t('quit.you')
-    ) : (
-      player.quitReason === PlayerQuitReason.Ejected ?
-        t('quit.player.ejected', { player: playerName })
-        : t('quit.player', { player: playerName })
-    )
-    }</p>
-    <button css={[menuButtonCss, paletteMenuButtonCss, theme.menu?.button]} onClick={() => setOpen(false)}>{t('OK')}</button>
-  </Dialog>
+  return <PlayerQuitDialog player={player} open={open} onClose={() => setOpen(false)}/>
 }

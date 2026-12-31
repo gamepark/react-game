@@ -1,10 +1,21 @@
 import { DisplayedAction, PlayedMove, useGameSelector } from '@gamepark/react-client'
-import { MaterialMove, Rules } from '@gamepark/rules-api'
-import { findLastIndex } from 'es-toolkit/compat'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { MaterialMove } from '@gamepark/rules-api'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { gameContext, MovePlayedLogDescription } from '../components'
+import {
+  buildActionMap,
+  computeRewindPlan,
+  getMoveEntry,
+  HistoryEngine,
+  interruptBatch,
+  playMoveOnEngine,
+  processMovesSync,
+  rewindEngine,
+  saveCheckpointIfNeeded
+} from './flatHistoryEngine'
 import { usePlayerId } from './usePlayerId'
 
+const BATCH_TIME_BUDGET_MS = 8 // stay under 1 frame (16ms), leave room for rendering
 
 export type MoveHistory<Move = any, Player = any, Game = any> = MovePlayedLogDescription<Move, Player> & {
   action: DisplayedAction<Move, Player>
@@ -12,6 +23,16 @@ export type MoveHistory<Move = any, Player = any, Game = any> = MovePlayedLogDes
   game: Game
   consequenceIndex?: number
 }
+
+// Polyfill for Safari
+const scheduleIdle = typeof requestIdleCallback === 'function'
+  ? requestIdleCallback
+  : (cb: (deadline: { timeRemaining: () => number }) => void) =>
+    setTimeout(() => cb({ timeRemaining: () => BATCH_TIME_BUDGET_MS }), 1) as unknown as number
+
+const cancelIdle = typeof cancelIdleCallback === 'function'
+  ? cancelIdleCallback
+  : (id: number) => clearTimeout(id)
 
 export const useFlatHistory = () => {
   const context = useContext(gameContext)
@@ -23,79 +44,138 @@ export const useFlatHistory = () => {
   const gameOver = useGameSelector((state) => state.gameOver)
   const actions = useGameSelector((state) => state.actions)
 
+  const actionMap = useMemo(() => buildActionMap(actions), [actions])
+  const getAction = (actionId: string) => actionMap.get(actionId)
+
   const moves = useRef<PlayedMove[]>([])
-  const rules = useRef<Rules>(null)
+  const engine = useRef<HistoryEngine | null>(null)
+  const playedMovesRef = useRef<PlayedMove[]>([])
+  const idleCallbackId = useRef<number | null>(null)
+  const processingIndex = useRef<number>(0)
+  const pendingEntries = useRef<MoveHistory[]>([])
+  const pendingMoves = useRef<PlayedMove[]>([])
+
   useEffect(() => {
-    if (!rules.current && setup) {
-      rules.current = new context.Rules(JSON.parse(JSON.stringify(setup)), gameOver ? undefined : { player })
+    if (!engine.current && setup) {
+      engine.current = {
+        rules: new context.Rules(JSON.parse(JSON.stringify(setup)), gameOver ? undefined : { player }),
+        checkpoints: [],
+        movesProcessed: 0
+      }
     }
   }, [setup])
 
-  const getAction = (actionId: string) => actions?.find((action) => action.id === actionId)
+  const makeLogContext = () => ({
+    logs: context.logs,
+    RulesClass: context.Rules,
+    setup,
+    gameOver,
+    player,
+    getAction
+  })
 
-  const getMoveEntry = (playedMove: PlayedMove): MoveHistory | undefined => {
-    const { move, consequenceIndex } = playedMove
-    const action = getAction(playedMove.actionId)
-    if (!action) return undefined
-    const moveComponentContext = { move, consequenceIndex, action, game: JSON.parse(JSON.stringify(rules.current!.game)) }
-    const description = context.logs?.getMovePlayedLogDescription(move, moveComponentContext)
-    if (!description?.Component) return
-    return { ...moveComponentContext, ...description }
-  }
+  const processBatch = (deadline: { timeRemaining: () => number }) => {
+    if (!engine.current) return
+    const movesToProcess = pendingMoves.current
+    const ctx = makeLogContext()
+    let i = processingIndex.current
 
-  const playMove = (move: PlayedMove) => {
-    try {
-      const action = getAction(move.actionId)
-      rules.current?.play(JSON.parse(JSON.stringify(move.move)), { local: action?.local })
-    } catch (error) {
-      console.error('Error while playing a move in useFlatHistory', rules.current?.game, move, error)
+    while (i < movesToProcess.length && deadline.timeRemaining() > 1) {
+      const move = movesToProcess[i]
+      const entry = getMoveEntry(move, moves.current.length + i, engine.current, playedMovesRef.current, ctx)
+      if (entry) pendingEntries.current.push(entry)
+      playMoveOnEngine(engine.current, move, getAction)
+      saveCheckpointIfNeeded(engine.current, moves.current.length + i + 1)
+      i++
+    }
+
+    processingIndex.current = i
+
+    if (i < movesToProcess.length) {
+      if (pendingEntries.current.length > 0) {
+        const entriesToFlush = pendingEntries.current
+        pendingEntries.current = []
+        setHistory((h) => h.concat(entriesToFlush))
+      }
+      idleCallbackId.current = scheduleIdle(processBatch)
+    } else {
+      if (pendingEntries.current.length > 0) {
+        const entriesToFlush = pendingEntries.current
+        pendingEntries.current = []
+        setHistory((h) => h.concat(entriesToFlush))
+      }
+      const processedCount = movesToProcess.length
+      moves.current = playedMovesRef.current.slice(0, moves.current.length + processedCount)
+      idleCallbackId.current = null
+      pendingMoves.current = []
+      processingIndex.current = 0
+      setLoaded(true)
     }
   }
 
   useEffect(() => {
-    if (playedMoves !== undefined && !isLoaded) setLoaded(true)
+    if (playedMoves !== undefined && playedMoves.length === 0 && !isLoaded) setLoaded(true)
   }, [playedMoves])
 
   useEffect(() => {
-    if (!playedMoves) return
+    if (!playedMoves || !engine.current) return
+    playedMovesRef.current = playedMoves
+
+    // A background batch still running: what it already played on the engine is processed, never played again
+    if (idleCallbackId.current !== null) {
+      cancelIdle(idleCallbackId.current)
+      idleCallbackId.current = null
+      if (pendingEntries.current.length > 0) {
+        const entriesToFlush = pendingEntries.current
+        setHistory((h) => h.concat(entriesToFlush))
+      }
+      moves.current = interruptBatch(moves.current, pendingMoves.current, processingIndex.current)
+      pendingMoves.current = []
+      pendingEntries.current = []
+      processingIndex.current = 0
+    }
+
     const actualSize = moves.current.length
+    const ctx = makeLogContext()
+
     if (actualSize < playedMoves.length) {
       const newMoves = playedMoves.slice(actualSize - playedMoves.length)
-      const entries: MoveHistory[] = []
-      for (const move of newMoves) {
-        const entry = getMoveEntry(move)
-        if (entry) entries.push(entry)
-        playMove(move)
+
+      if (newMoves.length <= 20) {
+        const entries = processMovesSync(newMoves, actualSize, engine.current, playedMovesRef.current, ctx)
+        setHistory((h) => h.concat(entries))
+        moves.current = playedMoves
+        if (!isLoaded) setLoaded(true)
+      } else {
+        pendingMoves.current = newMoves
+        pendingEntries.current = []
+        processingIndex.current = 0
+        idleCallbackId.current = scheduleIdle(processBatch)
       }
-      setHistory((h) => h.concat(entries))
     } else if (actualSize > playedMoves.length) {
-      const firstIndexChange = moves.current.findIndex((currentMove, index) => currentMove.actionId !== playedMoves[index]?.actionId)
-      const invalidatedMoves = moves.current.slice(firstIndexChange)
-      const lastValidHistoryIndex = findLastIndex(history, (moveHistory) => !invalidatedMoves.some((move) => move.actionId === moveHistory.action.id))
-      const lastValidHistory = lastValidHistoryIndex !== -1 ? history[lastValidHistoryIndex] : undefined
-      const previousGameState = lastValidHistory ? lastValidHistory.game : setup
-      rules.current = new context.Rules(JSON.parse(JSON.stringify(previousGameState)), gameOver ? undefined : { player })
-      const movesToReplay = lastValidHistory ?
-        playedMoves.slice(findLastIndex(playedMoves, move =>
-          move.actionId === lastValidHistory.action.id && move.consequenceIndex === lastValidHistory.consequenceIndex
-        ))
-        : playedMoves
-      if (lastValidHistory) {
-        const move = movesToReplay.shift()!
-        playMove(move)
-      }
-      const entries: MoveHistory[] = []
-      for (const move of movesToReplay) {
-        const entry = getMoveEntry(move)
-        if (entry) entries.push(entry)
-        playMove(move)
-      }
+      // Rewind the engine to the first move whose history entry must be rebuilt, using the nearest usable
+      // checkpoint instead of replaying from a history entry's game state
+      const plan = computeRewindPlan(moves.current, playedMoves, history, engine.current.checkpoints, setup)
+      rewindEngine(engine.current, plan, playedMoves, ctx)
+
+      // Process remaining moves for new entries
+      const { lastValidHistoryIndex, newMovesStart } = plan
+      const movesToProcess = playedMoves.slice(newMovesStart)
+      const entries = processMovesSync(movesToProcess, newMovesStart, engine.current, playedMovesRef.current, ctx)
 
       setHistory((h) => h.slice(0, lastValidHistoryIndex + 1).concat(entries))
+      moves.current = playedMoves
     }
-
-    moves.current = playedMoves
   }, [playedMoves])
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (idleCallbackId.current !== null) {
+        cancelIdle(idleCallbackId.current)
+      }
+    }
+  }, [])
 
   return {
     history,

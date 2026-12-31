@@ -5,9 +5,10 @@ import { MaterialGame, MaterialMoveBuilder } from '@gamepark/rules-api'
 import { ComponentType, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { pointerCursorCss } from '../../css'
-import { useGame, usePlay, usePlayerId, usePlayerName, useResultText } from '../../hooks'
+import { useGame, usePlay, usePlayerId, usePlayerName } from '../../hooks'
 import { RulesDialog } from '../dialogs'
 import { gameContext } from '../GameProvider'
+import { ResultText, useWatchGameInProgress } from '../Scoring'
 import { Header, HeaderProps } from './Header'
 import displayRulesHelp = MaterialMoveBuilder.displayRulesHelp
 
@@ -27,6 +28,11 @@ export const MaterialHeader = <RulesStep extends number = number>(
 type MaterialHeaderContentProps<RulesStep extends number = number> = {
   loading?: boolean
   rulesStepsHeaders: Partial<Record<RulesStep, ComponentType>>
+  /**
+   * @deprecated Use {@link ScoringDescription.ResultHeader} instead. `ResultHeader` is read from the game context by both
+   * this header and the result popup, so the result text stays aligned. The `GameOver` prop only overrides the header and
+   * leaves the popup showing a different content.
+   */
   GameOver?: ComponentType
   GameOverRule?: ComponentType
 }
@@ -35,14 +41,15 @@ const MaterialHeaderContent = <RulesStep extends number = number>(
   { loading, rulesStepsHeaders, GameOver, GameOverRule }: MaterialHeaderProps<RulesStep>
 ) => {
   const { t } = useTranslation('common')
-  const game = useGame<MaterialGame>()
+  const game = useGame<MaterialGame<number, number, number, RulesStep>>()
+  useWatchGameInProgress()
   const play = usePlay()
   const context = useContext(gameContext)
   const cancelled = useGameSelector((state) => state.players.every(player => player.quit))
   const victoryClaim = useGameSelector((state) =>
     state.gameOver === true && state.players.length > 1 && state.players.filter(player => !player.quit).length === 1
   )
-  const RulesStepsHeader = game?.rule ? rulesStepsHeaders[game.rule.id as RulesStep] as ComponentType : undefined
+  const RulesStepsHeader = game?.rule ? rulesStepsHeaders[game.rule.id] as ComponentType : undefined
 
   if (loading || !game) {
     return <>{t('Game loading...')}</>
@@ -51,7 +58,7 @@ const MaterialHeaderContent = <RulesStep extends number = number>(
   } else if (victoryClaim) {
     return <ShowVictoryClaim/>
   } else if (!game?.rule) {
-    return GameOver ? <GameOver/> : <GameOverHeader GameOverRule={GameOverRule}/>
+    return <GameOverHeader GameOver={GameOver} GameOverRule={GameOverRule}/>
   } else if (RulesStepsHeader) {
     return <>
       <RulesStepsHeader/>
@@ -65,13 +72,13 @@ const MaterialHeaderContent = <RulesStep extends number = number>(
   }
 }
 
-const GameOverHeader = ({ GameOverRule }: { GameOverRule?: ComponentType }) => {
-  const resultText = useResultText()
+const GameOverHeader = ({ GameOver, GameOverRule }: { GameOver?: ComponentType, GameOverRule?: ComponentType }) => {
   const [dialogOpen, setDialogOpen] = useState(false)
+  const result = GameOver ? <GameOver/> : <ResultText/>
 
-  if (!GameOverRule) return <>{resultText}</>
+  if (!GameOverRule) return result
   return <>
-    <span>{resultText}&nbsp;<FontAwesomeIcon icon={faCircleQuestion} onClick={() => setDialogOpen(true)} css={pointerCursorCss}/></span>
+    <span>{result}&nbsp;<FontAwesomeIcon icon={faCircleQuestion} onClick={() => setDialogOpen(true)} css={pointerCursorCss}/></span>
     <RulesDialog open={dialogOpen} close={() => setDialogOpen(false)}>
       <GameOverRule/>
     </RulesDialog>

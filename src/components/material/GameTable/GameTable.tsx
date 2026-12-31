@@ -1,16 +1,22 @@
-import { CollisionDetection, DndContext, DragEndEvent, getClientRect, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { CollisionDetection, DndContext, DragEndEvent, getClientRect, useSensor, useSensors } from '@dnd-kit/core'
 import { snapCenterToCursor } from '@dnd-kit/modifiers'
 import { css, Global } from '@emotion/react'
-import { isMoveItemsAtOnce, MaterialMoveBuilder } from '@gamepark/rules-api'
-import { FC, HTMLAttributes, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { DisplayedItem, isMoveItemsAtOnce, MaterialMoveBuilder } from '@gamepark/rules-api'
+import { CSSProperties, FC, HTMLAttributes, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { ReactZoomPanPinchContentRef, TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 import { fontSizeCss, perspectiveCss } from '../../../css'
-import { useLegalMoves, useMaterialContext, usePlay } from '../../../hooks'
+import { useDraggedItem, useLegalMoves, useMaterialContext, usePlay } from '../../../hooks'
+import { useScreen } from '../../../hooks/useScreen'
+import { getItemFromContext } from '../../../locators'
 import { calculateBounds, getMouseBoundedPosition } from '../../../utilities/zoom-pan-pinch'
+import { useViewTransition, ViewChangeProvider } from '../../view'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
+import { DraggedItemProvider } from './DraggedItemProvider'
 import { GameMaterialDisplay } from './GameMaterialDisplay'
 import { GameTableContext } from './GameTableContext'
+import { ItemSensor } from './ItemSensor'
+import { measureAtRest } from './measureAtRest'
 import { NoZoomScaleProvider, ZoomScaleProvider } from './ScaleContext'
 import dropItemMove = MaterialMoveBuilder.dropItemMove
 
@@ -26,18 +32,37 @@ export type GameTableProps = {
   tableFontSize?: number
   verticalCenter?: boolean
   zoom?: boolean
+  /**
+   * How many times larger than the whole table the zoom can go. By default, up to the size the table is drawn at (see tableFontSize).
+   * On a phone, draw the table at the size it is first seen, and zoom from there: a table drawn larger takes the memory of its largest
+   * size all the time, and Safari closes the page when it runs out of it. The pieces get less sharp as they grow.
+   */
+  maxZoom?: number
+  /** What changes when the screen is held vertically. Used by the games that play in portrait (see {@link GameContext.portrait}) */
+  portrait?: Partial<TableDimensions>
 } & HTMLAttributes<HTMLDivElement>
+
+/** The props of the table a portrait layout can change */
+export type TableDimensions = Pick<GameTableProps, 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'margin' | 'tableFontSize' | 'verticalCenter' | 'zoom' | 'maxZoom'>
 
 type Margin = NonNullable<GameTableProps['margin']>
 
 const defaultMargin: Margin = { left: 0, right: 0, top: 7, bottom: 0 }
 const wheel = { step: 0.05 }
 const doubleClick = { disabled: true }
-const pointerSensorOptions = { activationConstraint: { distance: 2 } }
-const measuring = { draggable: { measure: getClientRect }, droppable: { measure: getClientRect } }
+const dragConstraint = { distance: 2 }
+const measuring = { draggable: { measure: measureAtRest }, droppable: { measure: getClientRect } }
+const enabledPanning = { disabled: false }
+const disabledPanning = { disabled: true }
 
-export const GameTable: FC<GameTableProps> = (
-  {
+/**
+ * The GameTable renders the DndContext, so it cannot read the dragged item itself: this reads it from inside.
+ */
+const DraggingState = ({ children }: { children: (dragging: boolean) => ReactNode }) => children(useDraggedItem() !== undefined)
+
+export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
+  const isPortrait = useScreen().orientation === 'portrait'
+  const {
     collisionAlgorithm,
     snapToCenter = true,
     perspective,
@@ -49,10 +74,10 @@ export const GameTable: FC<GameTableProps> = (
     tableFontSize = 5,
     verticalCenter,
     zoom,
+    maxZoom,
     children,
     ...props
-  }
-) => {
+  }: Omit<GameTableProps, 'portrait'> = isPortrait ? { ...tableProps, ...portrait } : tableProps
   // Dimensions calculations
   const tableWidth = xMax - xMin
   const tableHeight = yMax - yMin
@@ -63,20 +88,28 @@ export const GameTable: FC<GameTableProps> = (
 
   // Scale calculations
   const minScale = (100 - vm) / tableFontSize / tableHeight
-  const maxScale = minScale > 0.9 ? minScale : 1
+  const maxScale = maxZoom !== undefined ? minScale * maxZoom : minScale > 0.9 ? minScale : 1
   const enableZoom = zoom ?? minScale < 0.9
 
   // Drag & drop
-  const [dragging, setDragging] = useState(false)
-  const sensors = useSensors(useSensor(PointerSensor, pointerSensorOptions))
   const context = useMaterialContext()
+  const contextRef = useRef(context)
+  useEffect(() => {
+    contextRef.current = context
+  }, [context])
+  // Asked when an item is touched, with the state of that moment: nothing renders for it
+  const sensorOptions = useMemo(() => ({
+    activationConstraint: dragConstraint,
+    isHeldToDrag: (displayedItem: DisplayedItem) => {
+      const itemContext = { ...contextRef.current, ...displayedItem }
+      return itemContext.material[displayedItem.type]?.isHeldToDrag(getItemFromContext(itemContext), itemContext) ?? false
+    }
+  }), [])
+  const sensors = useSensors(useSensor(ItemSensor, sensorOptions))
   const play = usePlay()
   const legalMoves = useLegalMoves()
 
-  const onDragStart = useCallback(() => setDragging(true), [])
-  const onDragCancel = useCallback(() => setDragging(false), [])
   const onDragEnd = useCallback((event: DragEndEvent) => {
-    setDragging(false)
     const move = getBestDropMove(event, context, legalMoves)
     if (move !== undefined) {
       if (isMoveItemsAtOnce(move)) {
@@ -99,73 +132,118 @@ export const GameTable: FC<GameTableProps> = (
     const handler = () => {
       const zoomPanPinch = zoomRef.current?.instance
       if (!zoomPanPinch?.bounds) return
-      const { positionX, positionY, scale } = zoomPanPinch.transformState
+      const { positionX, positionY, scale } = zoomPanPinch.state
       const bounds = calculateBounds(zoomPanPinch, scale)
       const { x, y } = getMouseBoundedPosition(positionX, positionY, bounds, true, 0, 0, zoomPanPinch.wrapperComponent)
-      zoomPanPinch.setTransformState(scale, x, y)
+      zoomPanPinch.setState(scale, x, y)
     }
     window.addEventListener('resize', handler)
     return () => window.removeEventListener('resize', handler)
   }, [enableZoom])
 
+  // Another table when the player turns their phone: it is seen whole again
+  // A vertical table can also change height with the screen: when it was seen whole, it stays so
+  const shown = useRef({ isPortrait, minScale })
+  useEffect(() => {
+    const previous = shown.current
+    shown.current = { isPortrait, minScale }
+    if (!zoomRef.current) return
+    const isTurned = previous.isPortrait !== isPortrait
+    const isResized = isPortrait && previous.minScale !== minScale
+    const wasSeenWhole = zoomRef.current.instance.state.scale <= Math.max(previous.minScale, minScale) * 1.001
+    if (isTurned || (isResized && wasSeenWhole)) zoomRef.current.centerView(minScale, 0)
+  }, [isPortrait, minScale])
+
+  // When in-app zoom is enabled, disable native zoom; otherwise allow pinch-to-zoom
+  useEffect(() => {
+    const viewport = document.querySelector('meta[name="viewport"]')
+    if (!viewport) return
+    if (enableZoom) {
+      viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no')
+    } else {
+      viewport.setAttribute('content', 'width=device-width, initial-scale=1.0')
+    }
+    if (enableZoom) return
+    const handler = (e: WheelEvent) => {
+      if (e.ctrlKey) e.preventDefault()
+    }
+    document.addEventListener('wheel', handler, { passive: false })
+    return () => document.removeEventListener('wheel', handler)
+  }, [enableZoom])
+
+  const viewTransition = useViewTransition()
+
   // Memoized values
-  const panning = useMemo(() => ({ disabled: dragging }), [dragging])
-  const wrapperStyle = useMemo(() => computedWrapperClass(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
+  const wrapperStyle = useMemo(() => getWrapperStyle(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
   const modifiers = useMemo(() => snapToCenter ? [snapCenterToCursor] : undefined, [snapToCenter])
   const boundaries = useMemo(() => ({ xMin, xMax, yMin, yMax }), [xMin, xMax, yMin, yMax])
   const contextValue = useMemo(() => ({ zoom: enableZoom }), [enableZoom])
 
+  // `centerZoomedOut` below keeps the free space split evenly on both sides once the table is smaller than the
+  // wrapper, which happens on every screen wider than the table ratio. Without it, react-zoom-pan-pinch v4 gives
+  // the whole slack to the right (bounds [0, diff] instead of [diff/2, diff/2]), and `disablePadding` then pins the
+  // position to 0, so the table sticks to the left edge. v3 centered by default: this restores that behaviour.
   const tableContent = (
     <div css={[
       tableCss(tableWidth, tableHeight),
       enableZoom ? fontSizeCss(tableFontSize) : noZoomTableCss(tableWidth, tableHeight, vm, hm),
       perspective && perspectiveCss(perspective)
-    ]} {...props}>
-      <GameMaterialDisplay boundaries={boundaries}>
-        {children}
-      </GameMaterialDisplay>
+    ]} {...props} style={{ ...props.style, ...viewTransition.style }}>
+      <ViewChangeProvider value={viewTransition.change}>
+        <GameMaterialDisplay boundaries={boundaries}>
+          {children}
+        </GameMaterialDisplay>
+      </ViewChangeProvider>
     </div>
   )
 
   return (
     <GameTableContext.Provider value={contextValue}>
       <DndContext collisionDetection={collisionAlgorithm} measuring={measuring}
-                  modifiers={modifiers} sensors={sensors}
-                  onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel}>
-        <Global styles={[ratioFontSize(ratioWithMargins), wrapperStyle]}/>
-        {enableZoom ? (
-          <TransformWrapper ref={zoomRef} minScale={minScale} maxScale={maxScale} initialScale={minScale}
-                            centerOnInit={true} wheel={wheel} smooth={false} panning={panning} disablePadding doubleClick={doubleClick}>
-            <TransformComponent wrapperClass="wrapperClass">
-              <ZoomScaleProvider>
+                  modifiers={modifiers} sensors={sensors} onDragEnd={onDragEnd}>
+        <DraggedItemProvider>
+          <Global styles={[ratioFontSize(ratioWithMargins), !enableZoom && nativeZoomCss]}/>
+          {enableZoom ? (
+            <DraggingState>{dragging =>
+              <TransformWrapper ref={zoomRef} minScale={minScale} maxScale={maxScale} initialScale={minScale}
+                                centerOnInit={true} centerZoomedOut={true} wheel={wheel} smooth={false}
+                                panning={dragging ? disabledPanning : enabledPanning}
+                                disablePadding doubleClick={doubleClick}>
+                <TransformComponent wrapperClass="wrapperClass" wrapperStyle={wrapperStyle} contentStyle={contentStyle}>
+                  <ZoomScaleProvider>
+                    {tableContent}
+                  </ZoomScaleProvider>
+                </TransformComponent>
+              </TransformWrapper>
+            }</DraggingState>
+          ) : (
+            <div className="wrapperClass" css={noZoomContainerCss} style={wrapperStyle}>
+              <NoZoomScaleProvider>
                 {tableContent}
-              </ZoomScaleProvider>
-            </TransformComponent>
-          </TransformWrapper>
-        ) : (
-          <div className="wrapperClass" css={noZoomContainerCss}>
-            <NoZoomScaleProvider>
-              {tableContent}
-            </NoZoomScaleProvider>
-          </div>
-        )}
+              </NoZoomScaleProvider>
+            </div>
+          )}
+        </DraggedItemProvider>
       </DndContext>
     </GameTableContext.Provider>
   )
 }
 
-const computedWrapperClass = (margin: Margin, vm: number, hm: number, ratio: number, verticalCenter?: boolean) => css`
-  .wrapperClass {
-    position: absolute;
-    margin: ${margin.top}em ${margin.right}em ${margin.bottom}em ${margin.left}em;
-    transform-style: preserve-3d;
-    height: ${verticalCenter ? `calc(100% - ${vm}em)` : `min(100% - ${vm}em, (100vw - ${hm}em) / ${ratio})`};
-    height: ${verticalCenter ? `calc(100% - ${vm}em)` : `min(100% - ${vm}em, (100dvw - ${hm}em) / ${ratio})`};
-    width: calc(100vw - ${hm}em);
-    width: calc(100dvw - ${hm}em);
-    overflow: visible;
-  }
-`
+/**
+ * The place of the table in the page, given as an inline style: react-zoom-pan-pinch adds its own stylesheet for the
+ * wrapper (position: relative, width and height: fit-content, overflow: hidden) when it mounts, so after the
+ * stylesheets of the page, and a rule of the same weight written here would lose against it.
+ */
+const getWrapperStyle = (margin: Margin, vm: number, hm: number, ratio: number, verticalCenter?: boolean): CSSProperties => ({
+  position: 'absolute',
+  margin: `${margin.top}em ${margin.right}em ${margin.bottom}em ${margin.left}em`,
+  transformStyle: 'preserve-3d',
+  height: verticalCenter ? `calc(100% - ${vm}em)` : `min(100% - ${vm}em, (100dvw - ${hm}em) / ${ratio})`,
+  width: `calc(100dvw - ${hm}em)`,
+  overflow: 'visible'
+})
+
+const contentStyle: CSSProperties = { transformStyle: 'preserve-3d' }
 
 const ratioFontSize = (ratio: number) => css`
   body {
@@ -182,6 +260,12 @@ const tableCss = (width: number, height: number) => css`
   transform-style: preserve-3d;
   width: ${width}em;
   height: ${height}em;
+`
+
+const nativeZoomCss = css`
+  #root {
+    touch-action: pinch-zoom;
+  }
 `
 
 const noZoomContainerCss = css`

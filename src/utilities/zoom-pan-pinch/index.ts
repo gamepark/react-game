@@ -1,9 +1,7 @@
 /**
- * Lib https://github.com/BetterTyped/react-zoom-pan-pinch does not export their utility functions and does not offer a "zoom to multiple elements" feature
- * that we need. The code from "zoomToElement" is simply adapted and all the utility functions they use is copied here.
+ * Lib https://github.com/BetterTyped/react-zoom-pan-pinch does not export the bounds utilities required to
+ * clamp a position we computed ourselves, which the window resize handler of the game table needs. Only that
+ * is copied here: everything else is reached through the public handlers.
  */
-export * from './animations.constants'
-export * from './animations.util'
 export * from './bounds.util'
 export * from './calculation.util'
-export * from './zoom.util'

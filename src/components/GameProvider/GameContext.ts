@@ -5,26 +5,48 @@ import { ItemLocatorRecord } from '../../locators'
 import { LogDescription } from '../Log'
 import { MaterialDescriptionRecord } from '../material'
 import { ScoringDescription } from '../Scoring'
+import { GameViews } from '../view'
 
-export type GameContext<Game = any, Move = any, PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number> = {
+export type GameContext<Game = any, Move = any, PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number, RuleId extends number = number, View extends number = number> = {
   game: string
   Rules: RulesCreator<Game, Move, PlayerId>
-  material?: Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType>>
-  materialI18n?: Record<string, Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType>>>
-  locators?: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType>>
+  material?: Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
+  materialI18n?: Record<string, Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>>
+  locators?: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
   rulesHelp?: Record<number, ComponentType<{ close: () => void }>>
   optionsSpec?: any
   animations?: Animations<Game, Move, PlayerId>
   tutorial?: TutorialDescription<Game, Move, PlayerId>
+  /** For a table that does not always show everything: what it shows at each moment of the game, and how it goes from one view to the next. See {@link GameViews} */
+  views?: GameViews<View>
   scoring?: ScoringDescription<PlayerId>
   logs?: LogDescription<Move, PlayerId>,
   hasSounds?: boolean
+  // What the game is laid out for: a phone turns to it in full screen. 'any' plays either way.
+  // When not set: 'any' for a game with a portrait layout, landscape for the others
+  orientation?: GameOrientation
+  /**
+   * What changes when the screen is held vertically: the locators, and the material when it must have another size or look.
+   * Only the types given here are replaced. Read them from the {@link MaterialContext}, never from an imported instance.
+   */
+  portrait?: PortraitLayout<PlayerId, MaterialType, LocationType, RuleId, View>
+  /** @internal The layout that {@link portrait} replaces now, whose images and sounds are loaded too */
+  landscape?: PortraitLayout<PlayerId, MaterialType, LocationType, RuleId, View>
 }
 
-export type MaterialGameContext<Game = any, Move = any, PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number>
-  = GameContext<Game, Move, PlayerId, MaterialType, LocationType> & {
-  material: Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType>>
-  locators: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType>>
+export type PortraitLayout<PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number, RuleId extends number = number, View extends number = number> = {
+  locators?: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
+  material?: Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>
+  /** The translated images of {@link material}. Without them, what it redefines is the same in every language */
+  materialI18n?: Record<string, Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RuleId, View>>>
+}
+
+export type GameOrientation = 'landscape' | 'portrait' | 'any'
+
+export type MaterialGameContext<Game = any, Move = any, PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number, RulesId extends number = number, View extends number = number>
+  = GameContext<Game, Move, PlayerId, MaterialType, LocationType, RulesId, View> & {
+  material: Partial<MaterialDescriptionRecord<PlayerId, MaterialType, LocationType, RulesId, View>>
+  locators: Partial<ItemLocatorRecord<PlayerId, MaterialType, LocationType, RulesId, View>>
 }
 
 class MissingRules {

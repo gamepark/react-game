@@ -11,18 +11,18 @@ import { defaultElevation, ElevationConfig, Trajectory, Waypoint } from './Traje
 /**
  * Predicate function to determine if an animation configuration applies to a move.
  */
-export type AnimationPredicate<P extends number = number, M extends number = number, L extends number = number> =
-  (move: MaterialMove<P, M, L>, context: MaterialAnimationContext<P, M, L>) => boolean
+export type AnimationPredicate<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number> =
+  (move: MaterialMove<P, M, L, R, V>, context: MaterialAnimationContext<P, M, L>) => boolean
 
 /**
  * Fluent builder for configuring animations.
  * Use this to define duration, sound, and trajectory for animations.
  */
-export class AnimationBuilder<P extends number = number, M extends number = number, L extends number = number>
-  extends ItemAnimations<P, M, L> {
+export class AnimationBuilder<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>
+  extends ItemAnimations<P, M, L, R, V> {
 
   /** @internal Predicates to match moves */
-  readonly predicates: AnimationPredicate<P, M, L>[] = []
+  readonly predicates: AnimationPredicate<P, M, L, R, V>[] = []
 
   /** @internal Duration in seconds */
   private _duration?: number
@@ -31,19 +31,19 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
   private _sound?: string | MaterialSoundConfig | false
 
   /** @internal Trajectory configuration */
-  private _trajectory: Trajectory<P, M, L> | ((context: ItemContext<P, M, L>) => Trajectory<P, M, L>) = {}
+  private _trajectory: Trajectory<P, M, L> | ((context: ItemContext<P, M, L, R, V>, move: MaterialMove<P, M, L, R>) => Trajectory<P, M, L>) = {}
 
   /** @internal Whether this animation plays after the move is applied */
   private _postMove = false
 
   /** @internal Custom item animation function */
-  private _itemAnimation?: (context: ItemContext<P, M, L>, animation: Animation<MaterialMove<P, M, L>>, boundaries: GridBoundaries) => Interpolation<Theme>
+  private _itemAnimation?: (context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>, boundaries: GridBoundaries) => Interpolation<Theme>
 
   /**
    * Add a predicate to filter which moves this configuration applies to.
    * All predicates must return true for the configuration to apply.
    */
-  filter(predicate: AnimationPredicate<P, M, L>): this {
+  filter(predicate: AnimationPredicate<P, M, L, R, V>): this {
     this.predicates.push(predicate)
     return this
   }
@@ -85,7 +85,7 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * This overrides the default position-based animation with fully custom keyframes.
    * @param fn Function that returns CSS animation for each item
    */
-  itemAnimation(fn: (context: ItemContext<P, M, L>, animation: Animation<MaterialMove<P, M, L>>, boundaries: GridBoundaries) => Interpolation<Theme>): this {
+  itemAnimation(fn: (context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>, boundaries: GridBoundaries) => Interpolation<Theme>): this {
     this._itemAnimation = fn
     return this
   }
@@ -112,7 +112,7 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * Configure a complete trajectory with elevation and waypoints.
    * @param config Trajectory configuration
    */
-  trajectory(config: Trajectory<P, M, L> | ((context: ItemContext<P, M, L>) => Trajectory<P, M, L>)): this {
+  trajectory(config: Trajectory<P, M, L> | ((context: ItemContext<P, M, L, R, V>, move: MaterialMove<P, M, L, R>) => Trajectory<P, M, L>)): this {
     this._trajectory = config
     return this
   }
@@ -120,7 +120,7 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
   /**
    * Get the trajectory configuration.
    */
-  get trajectoryConfig(): Trajectory<P, M, L> | ((context: ItemContext<P, M, L>) => Trajectory<P, M, L>) {
+  get trajectoryConfig(): Trajectory<P, M, L> | ((context: ItemContext<P, M, L, R, V>, move: MaterialMove<P, M, L, R>) => Trajectory<P, M, L>) {
     return this._trajectory
   }
 
@@ -129,24 +129,22 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * @param heightOrConfig Height in em, or full configuration object
    */
   arc(heightOrConfig?: number | ElevationConfig): this {
-    if (typeof this._trajectory === 'function') this._trajectory = {}
-    if (typeof heightOrConfig === 'number') {
-      this._trajectory.elevation = { ...defaultElevation, height: heightOrConfig }
-    } else if (heightOrConfig) {
-      this._trajectory.elevation = heightOrConfig
-    } else {
-      this._trajectory.elevation = defaultElevation
-    }
-    return this
+    return this.updateTrajectory(trajectory => {
+      if (typeof heightOrConfig === 'number') {
+        trajectory.elevation = { ...defaultElevation, height: heightOrConfig }
+      } else if (heightOrConfig) {
+        trajectory.elevation = heightOrConfig
+      } else {
+        trajectory.elevation = defaultElevation
+      }
+    })
   }
 
   /**
    * Disable elevation (flat movement).
    */
   flat(): this {
-    if (typeof this._trajectory === 'function') this._trajectory = {}
-    this._trajectory.elevation = false
-    return this
+    return this.updateTrajectory(trajectory => { trajectory.elevation = false })
   }
 
   /**
@@ -157,23 +155,19 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
   via(locatorOrCoordinates: Locator<P, M, L> | Coordinates, at?: number): this
   via(waypoint: Waypoint<P, M, L>): this
   via(arg1: Locator<P, M, L> | Coordinates | Waypoint<P, M, L>, at: number = 0.5): this {
-    if (typeof this._trajectory === 'function') this._trajectory = {}
-    if (!this._trajectory.waypoints) {
-      this._trajectory.waypoints = []
-    }
-
-    if (typeof arg1 === 'object' && 'at' in arg1) {
-      // Full waypoint object
-      this._trajectory.waypoints.push(arg1)
-    } else if (typeof arg1 === 'object' && 'placeItem' in arg1) {
-      // Locator instance
-      this._trajectory.waypoints.push({ at, locator: arg1 as Locator<P, M, L> })
-    } else if (typeof arg1 === 'object') {
-      // Coordinates
-      this._trajectory.waypoints.push({ at, coordinates: arg1 as Coordinates })
-    }
-
-    return this
+    return this.updateTrajectory(trajectory => {
+      if (!trajectory.waypoints) trajectory.waypoints = []
+      if (typeof arg1 === 'object' && 'at' in arg1) {
+        // Full waypoint object
+        trajectory.waypoints.push(arg1)
+      } else if (typeof arg1 === 'object' && 'placeItem' in arg1) {
+        // Locator instance
+        trajectory.waypoints.push({ at, locator: arg1 as Locator<P, M, L> })
+      } else if (typeof arg1 === 'object') {
+        // Coordinates
+        trajectory.waypoints.push({ at, coordinates: arg1 as Coordinates })
+      }
+    })
   }
 
   /**
@@ -181,12 +175,10 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * @param waypoints Array of waypoints
    */
   through(...waypoints: Waypoint<P, M, L>[]): this {
-    if (typeof this._trajectory === 'function') this._trajectory = {}
-    if (!this._trajectory.waypoints) {
-      this._trajectory.waypoints = []
-    }
-    this._trajectory.waypoints.push(...waypoints)
-    return this
+    return this.updateTrajectory(trajectory => {
+      if (!trajectory.waypoints) trajectory.waypoints = []
+      trajectory.waypoints.push(...waypoints)
+    })
   }
 
   /**
@@ -194,8 +186,27 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * @param easing CSS easing function
    */
   easing(easing: string): this {
-    if (typeof this._trajectory === 'function') this._trajectory = {}
-    this._trajectory.easing = easing
+    return this.updateTrajectory(trajectory => { trajectory.easing = easing })
+  }
+
+  /**
+   * Apply a mutation to the trajectory configuration. When the trajectory has
+   * been set to a function (dynamic trajectory), the mutation is composed on
+   * top of the function's result so chaining `.via()`, `.flat()`, etc. after
+   * `.trajectory(fn)` correctly augments the dynamic trajectory instead of
+   * silently discarding it.
+   */
+  private updateTrajectory(mutate: (trajectory: Trajectory<P, M, L>) => void): this {
+    if (typeof this._trajectory === 'function') {
+      const previous = this._trajectory
+      this._trajectory = (context, move) => {
+        const trajectory = previous(context, move)
+        mutate(trajectory)
+        return trajectory
+      }
+    } else {
+      mutate(this._trajectory)
+    }
     return this
   }
 
@@ -203,7 +214,7 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * Check if this configuration matches a move.
    * @internal
    */
-  matches(move: MaterialMove<P, M, L>, context: MaterialAnimationContext<P, M, L>): boolean {
+  matches(move: MaterialMove<P, M, L, R, V>, context: MaterialAnimationContext<P, M, L, R, V>): boolean {
     return this.predicates.every(predicate => predicate(move, context))
   }
 
@@ -211,26 +222,31 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
    * Get the duration for this animation.
    * @internal
    */
-  getDuration(move: MaterialMove<P, M, L>, context: MaterialGameAnimationContext<P, M, L>): number {
+  getDuration(move: MaterialMove<P, M, L, R, V>, context: MaterialGameAnimationContext<P, M, L, R, V>): number {
     if (this._postMove) {
       // Post-move animation: only return duration during AFTER_MOVE step
       if (context.step !== AnimationStep.AFTER_MOVE) return 0
       return this._duration ?? 1
     }
-    if (move.kind !== MoveKind.ItemMove) return this._duration ?? 0
+    // A move that is not an item displacement (start rule, custom move, local move…) has no "from" and no
+    // "to": it is a pure pause in the timeline. It must be spent once, on the way in — the reducer asks for a
+    // duration again at AFTER_MOVE and, on an undo, at BEFORE_UNDO / AFTER_UNDO, and answering the same
+    // duration every time would play the pause two to four times over. `postMove()` is how a game asks for
+    // that pause on the way out instead.
+    if (move.kind !== MoveKind.ItemMove) return context.step === AnimationStep.BEFORE_MOVE ? this._duration ?? 0 : 0
     const trajectory = typeof this._trajectory === 'function' ? {} : this._trajectory
-    return new MaterialAnimationsWithTrajectory<P, M, L>(this._duration, trajectory).getDuration(move, context)
+    return new MaterialAnimationsWithTrajectory<P, M, L, R, V>(this._duration, trajectory).getDuration(move, context)
   }
 
   /**
    * Get the item animation CSS.
    * @internal
    */
-  getItemAnimation(context: ItemContext<P, M, L>, animation: Animation<MaterialMove<P, M, L>>, boundaries: GridBoundaries): Interpolation<Theme> {
+  getItemAnimation(context: ItemContext<P, M, L, R, V>, animation: Animation<MaterialMove<P, M, L, R, V>>, boundaries: GridBoundaries): Interpolation<Theme> {
     if (this._itemAnimation) {
       return this._itemAnimation(context, animation, boundaries)
     }
-    const trajectory = typeof this._trajectory === 'function' ? this._trajectory(context) : this._trajectory
+    const trajectory = typeof this._trajectory === 'function' ? this._trajectory(context, animation.move) : this._trajectory
     return new MaterialAnimationsWithTrajectory<P, M, L>(this._duration, trajectory).getItemAnimation(context, animation, boundaries)
   }
 }
@@ -239,15 +255,18 @@ export class AnimationBuilder<P extends number = number, M extends number = numb
  * Extended MaterialAnimations that supports trajectory configuration.
  * @internal
  */
-class MaterialAnimationsWithTrajectory<P extends number = number, M extends number = number, L extends number = number>
-  extends MaterialAnimations<P, M, L> {
+class MaterialAnimationsWithTrajectory<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>
+  extends MaterialAnimations<P, M, L, R, V> {
 
   constructor(
     duration: number | undefined,
     trajectory: Trajectory<P, M, L>
   ) {
-    // Pass trajectory directly to the parent constructor
-    super(duration, 0.2, trajectory)
+    // `duration` is forwarded untouched as the shuffle duration and as the create-at-once duration too:
+    // undefined keeps each of their defaults, while an explicitly configured duration also applies to the
+    // shuffles and to the bulk creations this builder matches. Configuring a duration on a CreateAtOnce move
+    // is the only way to see it animated at all, since it animates nothing by default.
+    super({ duration, trajectory, shuffleDuration: duration, createAtOnceDuration: duration })
   }
 }
 
@@ -258,7 +277,7 @@ class MaterialAnimationsWithTrajectory<P extends number = number, M extends numb
 /**
  * Create a predicate that matches moves by the current player.
  */
-export function isMyMove<P extends number = number, M extends number = number, L extends number = number>(): AnimationPredicate<P, M, L> {
+export function isMyMove<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(): AnimationPredicate<P, M, L, R, V> {
   return (_, context) => context.player === context.action.playerId
 }
 
@@ -274,7 +293,7 @@ export function isRule<P extends number = number, M extends number = number, L e
  * Create a predicate that matches moves for a specific material type.
  * @param materialType The material type to match
  */
-export function isMaterial<P extends number = number, M extends number = number, L extends number = number>(materialType: M): AnimationPredicate<P, M, L> {
+export function isMaterial<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(materialType: M): AnimationPredicate<P, M, L, R, V> {
   return (move) => move.kind === MoveKind.ItemMove && move.itemType === materialType
 }
 
@@ -282,9 +301,9 @@ export function isMaterial<P extends number = number, M extends number = number,
  * Create a predicate that matches a specific item move type.
  * @param moveType The item move type to match
  */
-export function isMoveType<P extends number = number, M extends number = number, L extends number = number>(
+export function isMoveType<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(
   moveType: ItemMove<P, M, L>['type']
-): AnimationPredicate<P, M, L> {
+): AnimationPredicate<P, M, L, R, V> {
   return (move) => move.kind === MoveKind.ItemMove && move.type === moveType
 }
 
@@ -292,7 +311,7 @@ export function isMoveType<P extends number = number, M extends number = number,
  * Create a predicate that matches moves from a specific location type.
  * @param locationType The source location type to match
  */
-export function isFromLocation<P extends number = number, M extends number = number, L extends number = number>(locationType: L): AnimationPredicate<P, M, L> {
+export function isFromLocation<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(locationType: L): AnimationPredicate<P, M, L, R, V> {
   return (move, context) => {
     if (move.kind !== MoveKind.ItemMove) return false
     const item = context.rules.material(move.itemType).getItem('itemIndex' in move ? move.itemIndex : 0)
@@ -304,7 +323,7 @@ export function isFromLocation<P extends number = number, M extends number = num
  * Create a predicate that matches moves to a specific location type.
  * @param locationType The destination location type to match
  */
-export function isToLocation<P extends number = number, M extends number = number, L extends number = number>(locationType: L): AnimationPredicate<P, M, L> {
+export function isToLocation<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(locationType: L): AnimationPredicate<P, M, L, R, V> {
   return (move) => {
     if (move.kind !== MoveKind.ItemMove) return false
     return 'location' in move && move.location?.type === locationType
@@ -318,26 +337,26 @@ export function isToLocation<P extends number = number, M extends number = numbe
 /**
  * Combine predicates with AND logic (all must match).
  */
-export function and<P extends number = number, M extends number = number, L extends number = number>(
-  ...predicates: AnimationPredicate<P, M, L>[]
-): AnimationPredicate<P, M, L> {
+export function and<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(
+  ...predicates: AnimationPredicate<P, M, L, R, V>[]
+): AnimationPredicate<P, M, L, R, V> {
   return (move, context) => predicates.every(p => p(move, context))
 }
 
 /**
  * Combine predicates with OR logic (any must match).
  */
-export function or<P extends number = number, M extends number = number, L extends number = number>(
-  ...predicates: AnimationPredicate<P, M, L>[]
-): AnimationPredicate<P, M, L> {
+export function or<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(
+  ...predicates: AnimationPredicate<P, M, L, R, V>[]
+): AnimationPredicate<P, M, L, R, V> {
   return (move, context) => predicates.some(p => p(move, context))
 }
 
 /**
  * Negate a predicate.
  */
-export function not<P extends number = number, M extends number = number, L extends number = number>(
-  predicate: AnimationPredicate<P, M, L>
-): AnimationPredicate<P, M, L> {
+export function not<P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(
+  predicate: AnimationPredicate<P, M, L, R, V>
+): AnimationPredicate<P, M, L, R, V> {
   return (move, context) => !predicate(move, context)
 }

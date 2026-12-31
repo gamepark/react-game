@@ -2,15 +2,15 @@ import { css, keyframes, useTheme } from '@emotion/react'
 import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft'
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { isSameLocationArea, MaterialHelpDisplay, MaterialItem, MaterialMoveBuilder, MaterialRules } from '@gamepark/rules-api'
+import { isSameLocationArea, MaterialHelpDisplay, MaterialMoveBuilder, MaterialRules } from '@gamepark/rules-api'
 import { FC, useMemo } from 'react'
-import { fontSizeCss } from '../../../css'
+import { createPortal } from 'react-dom'
 import { useKeyDown, useMaterialContext, useMaterialDescription, usePlay, useRules } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { useLocators } from '../../../hooks/useLocators'
 import { ItemContext, Locator, SortFunction } from '../../../locators'
-import { MaterialComponent } from '../../material'
-import { LocationDisplay } from '../../material/locations/LocationDisplay'
-import { helpDialogContentCss } from './RulesHelpDialogContent'
+import { useDialogBackdrop } from '../Dialog'
+import { helpDialogContentCss, portraitHelpContentCss, portraitHelpCss } from './RulesHelpDialogContent'
 import displayHelp = MaterialMoveBuilder.displayHelp
 import displayMaterialHelp = MaterialMoveBuilder.displayMaterialHelp
 
@@ -18,8 +18,8 @@ export type MaterialRulesDialogContentProps<Player extends number = number, Mate
   helpDisplay: MaterialHelpDisplay<Player, MaterialType, LocationType>
 }
 
-const useMaterialNavigation = <P extends number = number, M extends number = number, L extends number = number>(helpDisplay: MaterialHelpDisplay, context: ItemContext<P, M, L>) => {
-  const rules = useRules<MaterialRules>()!
+const useMaterialNavigation = <P extends number = number, M extends number = number, L extends number = number, R extends number = number, V extends number = number>(helpDisplay: MaterialHelpDisplay<P, M, L>, context: ItemContext<P, M, L, R, V>) => {
+  const rules = useRules<MaterialRules<P, M, L, R, V>>()!
   const play = usePlay()
   const helpItem = helpDisplay.item
   const locators = useLocators()!
@@ -40,7 +40,7 @@ const useMaterialNavigation = <P extends number = number, M extends number = num
 
   const materialIndexes = useMemo(() => material?.getIndexes(), [material])
 
-  if (!material || !materialIndexes) return { previous: undefined, next: undefined }
+  if (!material || !materialIndexes) return { previous: undefined, next: undefined, currentIndex: 0, total: 0 }
 
   const currentIndex = materialIndexes.indexOf(helpDisplay.itemIndex!)
   const previous = material.index(materialIndexes[currentIndex - 1])
@@ -49,8 +49,10 @@ const useMaterialNavigation = <P extends number = number, M extends number = num
   const nextMove = next.length ? displayMaterialHelp(helpDisplay.itemType, next.getItem(), next.getIndex()) : undefined
 
   return {
-    previous: previous.length ? displayMaterialHelp(helpDisplay.itemType, previous.getItem(), previous.getIndex()) : undefined,
-    next: next.length ? displayMaterialHelp(helpDisplay.itemType, next.getItem(), next.getIndex()) : undefined
+    previous: previousMove,
+    next: nextMove,
+    currentIndex,
+    total: materialIndexes.length
   }
 
 }
@@ -60,38 +62,48 @@ export const MaterialRulesDialogContent = <P extends number = number, M extends 
 ) => {
   const play = usePlay()
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const context = useMaterialContext<P, M, L>()
   const description = useMaterialDescription<P, M, L>(helpDisplay.itemType)
   const itemContext: ItemContext<P, M, L> = { ...context, type: helpDisplay.itemType, index: helpDisplay.itemIndex!, displayIndex: helpDisplay.displayIndex! }
-  const { previous, next } = useMaterialNavigation<P, M, L>(helpDisplay, itemContext)
+  const { previous, next, currentIndex, total } = useMaterialNavigation<P, M, L>(helpDisplay, itemContext)
   const closeDialog = () => play(displayHelp(undefined), { transient: true })
-  useKeyDown('Escape', closeDialog)
   if (!description) return null
   const item = helpDisplay.item
-  const { width, height } = description.getSize(item.id)
   const hasNavigation = previous || next
-  const locations = item.location ? context.material[helpDisplay.itemType]?.getLocations(item as MaterialItem<P, L, any>, itemContext) ?? [] : []
+  const Navigation = theme.dialog.navigation
+  const onPrevious = previous ? () => play(previous, { transient: true }) : undefined
+  const onNext = next ? () => play(next, { transient: true }) : undefined
+  if (hasNavigation && Navigation) {
+    return <div css={[navigationWrapper, isPortrait && portraitNavigationWrapper]}>
+      <div css={[flex, navigationContent, isPortrait && portraitHelpCss, theme.dialog.helpLayout]}>
+        <description.helpDisplay item={item} itemType={helpDisplay.itemType} itemIndex={helpDisplay.itemIndex} displayIndex={helpDisplay.displayIndex} closeDialog={closeDialog}/>
+        <div css={[helpDialogContentCss, isPortrait && portraitHelpContentCss, theme.dialog.content]}>
+          {description.help && <description.help {...helpDisplay} closeDialog={closeDialog}/>}
+        </div>
+      </div>
+      <Navigation onPrevious={onPrevious} onNext={onNext} currentIndex={currentIndex} total={total}/>
+    </div>
+  }
+
+  const backdrop = useDialogBackdrop()
+
   return <>
-    <div css={[flex, hasNavigation && fullSize]}>
-      <MaterialComponent type={helpDisplay.itemType} itemId={item.id} itemIndex={helpDisplay.itemIndex} css={[
-        noShrink, fontSizeCss(Math.min(75 / height, 75 / width, 10)),
-        description.getHelpDisplayExtraCss(item, itemContext)
-      ]}>
-        {locations.map((location) => {
-          const locationDescription = context.locators[location.type]?.getLocationDescription(location, context)
-          if (!locationDescription || !locationDescription.displayInParentItemHelp) return null
-          return <LocationDisplay key={JSON.stringify(location)} location={location} description={locationDescription as any}/>
-        })}
-      </MaterialComponent>
-      <div css={[helpDialogContentCss, theme.dialog.content]}>
+    <div css={[flex, hasNavigation && fullSize, isPortrait && portraitHelpCss, theme.dialog.helpLayout]}>
+      <description.helpDisplay item={item} itemType={helpDisplay.itemType} itemIndex={helpDisplay.itemIndex} displayIndex={helpDisplay.displayIndex} closeDialog={closeDialog}/>
+      <div css={[helpDialogContentCss, isPortrait && portraitHelpContentCss, theme.dialog.content]}>
         {description.help && <description.help {...helpDisplay} closeDialog={closeDialog}/>}
       </div>
     </div>
-    {previous && <PreviousArrow onPrevious={() => play(previous, { transient: true })}/>}
-    {next && <NextArrow onNext={() => play(next, { transient: true })}/>}
+    {hasNavigation && backdrop && createPortal(
+      <>
+        {previous && <PreviousArrow onPrevious={() => play(previous, { transient: true })}/>}
+        {next && <NextArrow onNext={() => play(next, { transient: true })}/>}
+      </>,
+      backdrop
+    )}
   </>
 }
-
 
 type NextArrowProps = {
   onNext: () => void
@@ -120,7 +132,6 @@ const PreviousArrow: FC<PreviousArrowProps> = (props) => {
 const navigationArrow = css`
   position: absolute;
   top: 50%;
-  z-index: -1;
   transform: translateY(-50%);
   background-color: var(--gp-dialog-bg);
   color: var(--gp-dialog-color);
@@ -169,15 +180,32 @@ const nextArrow = css`
   }
 `
 
+const navigationWrapper = css`
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+  max-height: 85dvh;
+  width: 80vw;
+  width: 80dvw;
+`
+
+const portraitNavigationWrapper = css`
+  max-height: 94vh;
+  max-height: 94dvh;
+  width: 90vw;
+  width: 90dvw;
+`
+
+const navigationContent = css`
+  flex: 1;
+  min-height: 0;
+`
+
 const flex = css`
   display: flex;
   padding: 3em 1em 3em 3em;
   max-width: inherit;
   max-height: inherit;
-`
-
-const noShrink = css`
-  flex-shrink: 0;
 `
 
 const fullSize = css`

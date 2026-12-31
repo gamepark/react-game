@@ -1,4 +1,7 @@
 export * from './RulesDialog'
 export * from './Dialog'
+export * from './ExtensionInfoDialog'
 export * from './FailuresDialog'
 export * from './ResultDialog'
+export { DialogTitle } from './DialogHeader'
+export * from './MessageDialog'

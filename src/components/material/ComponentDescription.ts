@@ -1,5 +1,7 @@
-import { ItemMoveType } from '@gamepark/rules-api'
-import { MaterialSoundConfig } from './sound'
+import { ItemMove, ItemMoveType, MaterialGame } from '@gamepark/rules-api'
+import { getSoundKitMoveSounds, getSoundKitSounds, SoundBatch, SoundKit } from './sound/defaultSounds'
+import { MaterialSoundConfig } from './sound/MaterialSoundConfig'
+import { ensureMaterialSoundConfig } from './sound/sound.utils'
 
 /**
  * Base class for components displayed on the game table by the framework.
@@ -17,12 +19,57 @@ export abstract class ComponentDescription<Id = any> {
   /**
    * All the sounds for each move type
    */
-  sounds?: Partial<Record<ItemMoveType, string | MaterialSoundConfig>>
+  sounds?: Partial<Record<ItemMoveType, string | MaterialSoundConfig | false>>
+
+  /**
+   * How this component sounds when it is handled, which decides the sounds the framework plays for it without
+   * the game listing any. Undefined means this component makes no sound of its own — the default for anything
+   * the library cannot guess, and the right answer for a board, which never moves.
+   *
+   * The component classes the library ships set it to what they are: {@link CardDescription} sounds like a
+   * card, {@link CubicDiceDescription} like dice. {@link TokenDescription} is the one worth overriding, since
+   * tokens are the material whose sound genuinely differs from game to game — see {@link SoundKit}.
+   */
+  soundKit?: SoundKit
+
+  /**
+   * Sounds the framework falls back to when {@link sounds} declares nothing for that move type. Reads
+   * {@link soundKit}; override it for a component whose sound depends on the item rather than on the class.
+   *
+   * Several, because one move is not always one sound: an item that is revealed as it travels is heard
+   * turning over and then landing. They are scheduled independently — see {@link MaterialSoundConfig.atEnd}.
+   *
+   * A method rather than a getter on purpose. `target: esnext` implies `useDefineForClassFields`, so a
+   * subclass writing `sounds = {...}` *defines* the property and would blank out a base-class getter instead
+   * of extending it. A method lives on the prototype and is overridden the way it reads.
+   *
+   * @param move the move being animated
+   * @param batch the moves animated in a row with it, see {@link SoundBatch}
+   * @returns the sounds to play, empty when this component makes no sound for that move
+   */
+  getDefaultSounds(move: ItemMove, batch: SoundBatch): MaterialSoundConfig[] {
+    return this.soundKit === undefined ? [] : getSoundKitMoveSounds(this.soundKit, move, batch)
+  }
+
+  /**
+   * Every sound this component can play, so they are all fetched and decoded before the game starts.
+   *
+   * Both what the game declares in {@link sounds} and what {@link getDefaultSounds} falls back to: a
+   * default that is only discovered when the move happens would be silent the first time it plays,
+   * which is the one time anybody notices.
+   */
+  getSounds(): (string | MaterialSoundConfig)[] {
+    return [...Object.values(this.sounds ?? {}), ...getSoundKitSounds(this.soundKit)]
+      .map(sound => ensureMaterialSoundConfig(sound))
+      .filter((sound): sound is MaterialSoundConfig => sound !== undefined)
+  }
 
   /**
    * All the images that can be used to display the component, and therefore should be preloaded with the web page.
+   * @param _game The game that starts, to leave out what it does not use, like the cards of an expansion that is not played.
+   * Undefined while it is loading: only return the images that every game needs, the others are asked again as soon as it is known.
    */
-  abstract getImages(): string[]
+  abstract getImages(_game?: MaterialGame): string[]
 
   /**
    * Height of the component.

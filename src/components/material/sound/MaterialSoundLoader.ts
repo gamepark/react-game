@@ -16,13 +16,16 @@ export const MaterialSoundLoader: React.FunctionComponent<MaterialSoundLoaderPro
 
   const sounds = useMemo(() => {
     const sounds: (string | MaterialSoundConfig)[] = []
-    for (const description of Object.values(context.material ?? {})) {
-      if (description) sounds.push(...Object.values(description.sounds ?? {}))
+    // The sounds of both layouts, like the images
+    for (const { material } of [context.landscape ?? context, context.portrait ?? {}]) {
+      for (const description of Object.values(material ?? {})) {
+        if (description) sounds.push(...description.getSounds())
+      }
     }
 
     sounds.push(...animationsConfig.getSounds())
     return uniqBy(sounds, (s) => typeof s === 'string' ? s : s.sound)
-  }, [context.material, context.animations])
+  }, [context.landscape?.material ?? context.material, context.animations])
 
   useEffect(() => {
     audioLoader.load(sounds).then(() => {
