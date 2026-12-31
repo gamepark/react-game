@@ -35,8 +35,8 @@ const TZ_RATIO = 0.2562 // translateZ / width ratio for octahedron
  * Top face images should have their symbol shifted toward the base of the triangle (centroid offset).
  * Bottom face images should be rotated 180° with the symbol shifted the opposite way.
  */
-export abstract class OctahedralDiceDescription<P extends number = number, M extends number = number, L extends number = number, ItemId = any>
-  extends MobileMaterialDescription<P, M, L, ItemId> {
+export abstract class OctahedralDiceDescription<P extends number = number, M extends number = number, L extends number = number, ItemId = any, R extends number = number, V extends number = number>
+  extends MobileMaterialDescription<P, M, L, ItemId, R, V> {
   width = 2
   ratio = 1
   borderRadius = 0
@@ -154,11 +154,11 @@ export abstract class OctahedralDiceDescription<P extends number = number, M ext
     </>
   }
 
-  getItemTransform(item: MaterialItem<P, L>, context: ItemContext<P, M, L>): string[] {
+  getItemTransform(item: MaterialItem<P, L, ItemId>, context: ItemContext<P, M, L, R, V>): string[] {
     return super.getItemTransform(item, context).concat(`translateZ(${this.tz}em)`, ...this.getRotations(item, context))
   }
 
-  getRotations(item: MaterialItem<P, L>, _context: ItemContext<P, M, L>): string[] {
+  getRotations(item: MaterialItem<P, L, ItemId>, _context: ItemContext<P, M, L, R, V>): string[] {
     switch (item.location.rotation) {
       case 0: return []
       case 1: return ['rotateY(-90deg)']
@@ -172,8 +172,8 @@ export abstract class OctahedralDiceDescription<P extends number = number, M ext
     }
   }
 
-  getHelpDisplayExtraCss(item: Partial<MaterialItem<P, L>>, context: ItemContext<P, M, L>): Interpolation<Theme> {
-    return item.location && [transformCss(...this.getRotations(item as MaterialItem<P, L>, context)), css`
+  getHelpDisplayExtraCss(item: Partial<MaterialItem<P, L, ItemId>>, context: ItemContext<P, M, L, R, V>): Interpolation<Theme> {
+    return item.location && [transformCss(...this.getRotations(item as MaterialItem<P, L, ItemId>, context)), css`
       margin: ${this.width / 4}em;
     `]
   }
