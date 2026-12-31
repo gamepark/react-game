@@ -74,18 +74,10 @@ export const BugReportDialog = ({ open, onClose, submit }: Props) => {
     }
   }
 
-  /** Gives up the report */
-  const handleCancel = () => {
-    if (state === 'SUBMITTING') return
-    setDescription('')
-    setCategory('')
-    handleClose()
-  }
-
   useKeyDown('Escape', () => open && handleClose())
 
   const theme = useTheme()
-  const cancel = { label: t('Cancel', 'Cancel'), kind: 'secondary', onClick: handleCancel } as const
+  const closeButton = { label: t('Close'), kind: 'secondary', onClick: handleClose } as const
   const dialogProps = { open, onBackdropClick: handleClose, close: handleClose }
 
   if (state === 'SUCCESS') {
@@ -98,14 +90,14 @@ export const BugReportDialog = ({ open, onClose, submit }: Props) => {
 
   if (state === 'ERROR') {
     return (
-      <MessageDialog {...dialogProps} css={dialogWidthCss} title="Error" buttons={[cancel, { label: t('bug.dialog.retry', 'Retry'), onClick: () => setState('FORM') }]}>
+      <MessageDialog {...dialogProps} css={dialogWidthCss} title="Error" buttons={[closeButton, { label: t('bug.dialog.retry', 'Retry'), onClick: () => setState('FORM') }]}>
         <p css={theme.dialog.text}>{errorMessage}</p>
       </MessageDialog>
     )
   }
 
   return (
-    <MessageDialog {...dialogProps} css={dialogWidthCss} title={t('bug.dialog.title', 'Report a Bug')} buttons={[cancel, {
+    <MessageDialog {...dialogProps} css={dialogWidthCss} title={t('bug.dialog.title', 'Report a Bug')} buttons={[closeButton, {
       label: state === 'SUBMITTING' ? t('bug.dialog.submitting', 'Submitting...') : t('bug.dialog.submit', 'Submit report'),
       onClick: handleSubmit,
       disabled: description.trim().length < 10 || state === 'SUBMITTING'
