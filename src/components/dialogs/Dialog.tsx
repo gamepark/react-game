@@ -7,17 +7,23 @@ const DialogBackdropContext = createContext<HTMLDivElement | null>(null)
 
 export const useDialogBackdrop = () => useContext(DialogBackdropContext)
 
+/** Inside this context, the dialogs are drawn where they are, always open and without backdrop: the dev tools show them all together */
+export const InlineDialogContext = createContext(false)
+
 export type DialogProps = {
   open: boolean
   backdropCss?: Interpolation<any>,
   onBackdropClick?: MouseEventHandler<HTMLDivElement>
   transitionDelay?: number
   rootId?: string
+  /** From one side of the window to the other, at the bottom: it slides up instead of growing */
+  isPanel?: boolean
 } & HTMLAttributes<HTMLDivElement>
 
-export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitionDelay = 0.3, rootId = 'root', ...props }: DialogProps) => {
+export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitionDelay = 0.3, rootId = 'root', isPanel = false, ...props }: DialogProps) => {
   const theme = useTheme()
   const isPortrait = useIsPortrait()
+  const inline = useContext(InlineDialogContext)
   const [wrapperElement, setWrapperElement] = useState<HTMLDivElement | null>(null)
   const wrapperRef = useCallback((node: HTMLDivElement | null) => setWrapperElement(node), [])
   const [display, setDisplay] = useState(open)
@@ -37,7 +43,7 @@ export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitio
     }
   }, [open, transitionDelay])
 
-  if (!display) return null
+  if (!display && !inline) return null
 
   const root = document.getElementById(rootId)
   if (!root) {
@@ -55,21 +61,28 @@ export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitio
   // Falls back to onSurfaceButtonCss visuals via ThemeButton when the
   // game does not provide any theme.buttons.
   const resolvedDialogButtonsCss = [dialogButtonBaseCss, theme.buttons, theme.dialog.buttons]
+  const [show, hideDialog] = isPanel ? [panelShow, panelHide] : [dialogShow, dialogHide]
   const dialogContent = (
-    <div onClick={event => event.stopPropagation()} css={[dialogCss, isPortrait && portraitDialogCss, open ? (theme.dialog.openAnimation ?? dialogShow(transitionDelay)) : (theme.dialog.closeAnimation ?? dialogHide(transitionDelay)), theme.dialog.container]} {...props}>
+    <div onClick={event => event.stopPropagation()} css={[dialogCss, isPortrait && portraitDialogCss, open || inline ? (theme.dialog.openAnimation ?? show(transitionDelay)) : (theme.dialog.closeAnimation ?? hideDialog(transitionDelay)), theme.dialog.container]} {...props}>
       {children}
     </div>
   )
 
+  const themedDialog = (
+    <ThemeProvider theme={t => ({ ...t, buttons: resolvedDialogButtonsCss })}>
+      <div ref={wrapperRef} css={[dialogWrapperCss, isPanel && panelWrapperCss]}>
+        <DialogBackdropContext.Provider value={wrapperElement}>
+          {dialogContent}
+        </DialogBackdropContext.Provider>
+      </div>
+    </ThemeProvider>
+  )
+
+  if (inline) return themedDialog
+
   return createPortal(
-    <div css={[backdropStyle(transitionDelay), !open && hide(transitionDelay), backdropCss]} onClick={event => !justDisplayed && onBackdropClick?.(event)}>
-      <ThemeProvider theme={t => ({ ...t, buttons: resolvedDialogButtonsCss })}>
-        <div ref={wrapperRef} css={dialogWrapperCss}>
-          <DialogBackdropContext.Provider value={wrapperElement}>
-            {dialogContent}
-          </DialogBackdropContext.Provider>
-        </div>
-      </ThemeProvider>
+    <div css={[backdropStyle(transitionDelay), isPanel && panelBackdropCss, !open && hide(transitionDelay), backdropCss]} onClick={event => !justDisplayed && onBackdropClick?.(event)}>
+      {themedDialog}
     </div>,
     root
   )
@@ -173,6 +186,40 @@ const dialogShow = (transitionDelay: number) => css`
 
 const dialogHide = (transitionDelay: number) => css`
   animation: ${scaleOut} ${transitionDelay}s ease-in forwards;
+`
+
+const slideUp = keyframes`
+  from {
+    translate: 0 100%;
+  }
+  to {
+    translate: 0 0;
+  }
+`
+
+const slideDown = keyframes`
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 100%;
+  }
+`
+
+const panelShow = (transitionDelay: number) => css`
+  animation: ${slideUp} ${transitionDelay}s ease-out forwards;
+`
+
+const panelHide = (transitionDelay: number) => css`
+  animation: ${slideDown} ${transitionDelay}s ease-in forwards;
+`
+
+const panelBackdropCss = css`
+  align-items: flex-end;
+`
+
+const panelWrapperCss = css`
+  width: 100%;
 `
 
 const dialogWrapperCss = css`
