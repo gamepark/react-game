@@ -76,7 +76,10 @@ export interface DialogTheme {
    * {@link buttons}, so a game can keep its button recipe and only change what tells the danger.
    */
   dangerButtons?: Interpolation<GameTheme>
-  /** The buttons of the message dialogs that only leave them (cancel, close). Applied after {@link buttons} */
+  /**
+   * The buttons of the message dialogs that only leave them (cancel, close), and the ones of the result when a rematch has the main button.
+   * Applied after {@link buttons}
+   */
   secondaryButtons?: Interpolation<GameTheme>
   /**
    * The header of the dialogs: messages, helps, result. Once defined, the title and the icons (close, back) are in a band that goes from

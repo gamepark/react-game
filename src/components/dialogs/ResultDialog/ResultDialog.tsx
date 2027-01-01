@@ -49,25 +49,29 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
   const seats = usePlayerIds()
   let row = (gameMode === GameMode.TOURNAMENT ? 3 : gameMode === GameMode.COMPETITIVE ? 2 : 1) + (scoringCells?.length ?? 0)
 
-  const buttons = <>
-    {gameMode === GameMode.TOURNAMENT && tournament ?
-      <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/tournaments/${tournament.number}`}>
-        {t('result.tournament.link')}
-      </NavButton>
-      :
-      <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}`}>{t('Back to Game Park')}</NavButton>
-    }
-    {gameMode === GameMode.COMPETITIVE &&
-      <NavButton css={theme.dialog.buttons} url={playAgainUrl}>
-        {t('Play again')}
-      </NavButton>
-    }
-    {gameMode === GameMode.COMPETITIVE &&
-      <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/ranking`}>
-        {t('See overall ranking')}
-      </NavButton>
-    }
-  </>
+  const getButtons = (isSecondary: boolean) => {
+    const buttonCss = [theme.dialog.buttons, isSecondary && theme.dialog.secondaryButtons]
+    return <>
+      {gameMode === GameMode.TOURNAMENT && tournament ?
+        <NavButton css={buttonCss} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/tournaments/${tournament.number}`}>
+          {t('result.tournament.link')}
+        </NavButton>
+        :
+        <NavButton css={buttonCss} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}`}>{t('Back to Game Park')}</NavButton>
+      }
+      {gameMode === GameMode.COMPETITIVE &&
+        <NavButton css={buttonCss} url={playAgainUrl}>
+          {t('Play again')}
+        </NavButton>
+      }
+      {gameMode === GameMode.COMPETITIVE &&
+        <NavButton css={buttonCss} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/ranking`}>
+          {t('See overall ranking')}
+        </NavButton>
+      }
+    </>
+  }
+
   const tutorialButtons = <>
     <RestartTutorialButton css={theme.dialog.buttons}/>
     <NavButton css={theme.dialog.buttons} url={playUrl(locale, context.game)}>
@@ -110,10 +114,9 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
         {gameMode === GameMode.TUTORIAL &&
           <p css={css`white-space: break-spaces;`}>{t('tuto.over')}</p>
         }
-        {gameId !== null && <RematchSection openDialog={openDialog}/>}
       </div>
       <footer css={[buttonLine, theme.dialog.footer, theme.result?.buttons, isPortrait && panelButtonsCss]}>
-        {buttons}
+        {gameId === null ? getButtons(false) : <RematchSection openDialog={openDialog}>{getButtons}</RematchSection>}
         {gameMode === GameMode.TUTORIAL && tutorialButtons}
       </footer>
     </RulesDialog>
@@ -291,13 +294,20 @@ const buttonLine = css`
   flex: none;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-evenly;
+  justify-content: center;
   gap: 0.5em 1em;
   padding: 0.6em 1em 0.8em;
   font-size: 2.4em;
 
   && > * {
     margin: 0;
+  }
+
+  /* The offer of a rematch is over the other buttons. It does not make the dialog wider */
+  && > div[data-rematch] {
+    flex: 1 0 100%;
+    width: 0;
+    margin-bottom: 0.5em;
   }
 `
 
@@ -328,6 +338,29 @@ const panelButtonsCss = css`
     margin: 0;
     font-size: 1.05em;
     touch-action: manipulation;
+  }
+
+  /* The rematch is over the other buttons, as wide as the dialog */
+  && > [data-rematch] {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  && > div[data-rematch] {
+    flex-direction: column;
+    gap: 0.6em;
+    margin-bottom: 0.4em;
+
+    > div {
+      align-self: stretch;
+    }
+
+    button {
+      flex: 1 1 0;
+      min-height: 2.6em;
+      font-size: 1em;
+      touch-action: manipulation;
+    }
   }
 `
 
