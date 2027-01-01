@@ -80,7 +80,8 @@ export interface DialogTheme {
   secondaryButtons?: Interpolation<GameTheme>
   /**
    * The header of the dialogs: messages, helps, result. Once defined, the title and the icons (close, back) are in a band that goes from
-   * one side of the dialog to the other, as high as the title, over the content that scrolls. Its font size is the one of the messages.
+   * one side of the dialog to the other, as high as the title, over the content that scrolls. On a vertical screen, the band has round
+   * corners and a small space around it. Its font size is the one of the messages.
    * The title of a help is there when it is written with {@link DialogTitle}. A dialog without a title has an empty header.
    * Without it, the title is inside the padding of the dialog, and the icons over its corners.
    */

@@ -10,6 +10,7 @@ import { useIsPortrait } from '../../../hooks/useScreen'
 import { useLocators } from '../../../hooks/useLocators'
 import { ItemContext, Locator, SortFunction } from '../../../locators'
 import { useDialogBackdrop } from '../Dialog'
+import { BottomBarNavigation } from './BottomBarNavigation'
 import { helpDialogContentCss, portraitHelpContentCss, portraitHelpCss } from './RulesHelpDialogContent'
 import displayHelp = MaterialMoveBuilder.displayHelp
 import displayMaterialHelp = MaterialMoveBuilder.displayMaterialHelp
@@ -71,7 +72,8 @@ export const MaterialRulesDialogContent = <P extends number = number, M extends 
   if (!description) return null
   const item = helpDisplay.item
   const hasNavigation = previous || next
-  const Navigation = theme.dialog.navigation
+  // The arrows are drawn on both sides of the dialog: there is no room for them beside a panel
+  const Navigation = theme.dialog.navigation ?? (isPortrait ? BottomBarNavigation : undefined)
   const onPrevious = previous ? () => play(previous, { transient: true }) : undefined
   const onNext = next ? () => play(next, { transient: true }) : undefined
   if (hasNavigation && Navigation) {
@@ -190,10 +192,8 @@ const navigationWrapper = css`
 `
 
 const portraitNavigationWrapper = css`
-  max-height: 94vh;
-  max-height: 94dvh;
-  width: 90vw;
-  width: 90dvw;
+  max-height: inherit;
+  width: auto;
 `
 
 const navigationContent = css`

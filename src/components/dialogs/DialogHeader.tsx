@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { createContext, FC, HTMLAttributes, PropsWithChildren, Ref, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { useIsPortrait } from '../../hooks/useScreen'
 
 /** Where the title of the dialog goes: null until the header is drawn, undefined when the dialog has no header */
 export const DialogTitleSlotContext = createContext<HTMLElement | null | undefined>(undefined)
@@ -15,14 +16,15 @@ type DialogHeaderProps = PropsWithChildren<{
   titleRef?: Ref<HTMLDivElement>
 }>
 
-/** The header of a dialog, from one side to the other: the title, and room for the icons on both sides so that it stays centered */
+/** The header of a dialog, from one side to the other (with a small space around it in a panel): the title, and room for the icons on both sides so that it stays centered */
 export const DialogHeader: FC<DialogHeaderProps> = ({ close, back, titleRef, children }) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const CloseButton = theme.dialog.closeButton
   const BackButton = theme.dialog.backButton
   return (
-    <header css={[headerCss, theme.dialog.header, (close || back) && iconsRoomCss]}>
+    <header css={[headerCss, theme.dialog.header, (close || back) && iconsRoomCss, isPortrait && inPanelCss]}>
       {back && (BackButton ? <BackButton onClick={back}/> :
         <FontAwesomeIcon icon={faArrowLeft} title={t('Back')} css={[iconCss, backIconCss, theme.dialog.backIcon]} onClick={back}/>)}
       <div ref={titleRef} css={titleCss}>{children}</div>
@@ -51,6 +53,14 @@ const headerCss = css`
   /* Over the margin that the dialog gives to its titles */
   && h2 {
     margin: 0;
+  }
+`
+
+/** Its corners follow the ones of the panel */
+const inPanelCss = css`
+  && {
+    margin: min(1.6vw, 8px) min(1.6vw, 8px) 0;
+    border-radius: min(2.9vw, 16px);
   }
 `
 

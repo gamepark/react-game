@@ -6,23 +6,25 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DialogNavigationProps } from '../../../css'
+import { useIsPortrait } from '../../../hooks/useScreen'
 
 export const BottomBarNavigation: FC<DialogNavigationProps> = ({ onPrevious, onNext, currentIndex, total }) => {
   const { t } = useTranslation()
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const primary = theme.palette.primary
   return (
-    <div css={[barCss(primary), theme.dialog.navigationCss]}>
+    <div css={[barCss(primary), theme.dialog.navigationCss, isPortrait && panelNavigationCss]}>
       <button css={btnCss(primary)} onClick={onPrevious} disabled={!onPrevious}>
         <FontAwesomeIcon icon={faChevronLeft} css={iconCss}/>
         <span>{t('Previous', { ns: 'common' })}</span>
       </button>
       <div css={counterCss}>
-        <div css={dotsCss}>
+        {!isPortrait && <div css={dotsCss}>
           {Array.from({ length: Math.min(total, 8) }, (_, i) => (
             <div key={i} css={[dotCss(primary), i === Math.min(currentIndex, 7) && activeDotCss(primary)]}/>
           ))}
-        </div>
+        </div>}
         <span>{currentIndex + 1} / {total}</span>
       </div>
       <button css={btnCss(primary)} onClick={onNext} disabled={!onNext}>
@@ -32,6 +34,31 @@ export const BottomBarNavigation: FC<DialogNavigationProps> = ({ onPrevious, onN
     </div>
   )
 }
+
+/** On a vertical screen, under the thumb: 2 large buttons that share the width, whatever their texts, and only the number of the page between them */
+export const panelNavigationCss = css`
+  && {
+    gap: 0.6em;
+    padding: 0.5em 0.7em 0.7em;
+  }
+
+  && > button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.9em;
+    justify-content: center;
+    padding: 0.3em 0.5em;
+    font-size: 0.95em;
+    line-height: 1.1;
+    touch-action: manipulation;
+  }
+
+  && > div {
+    flex: none;
+    font-size: 0.9em;
+    white-space: nowrap;
+  }
+`
 
 const barCss = (primary: string) => css`
   display: flex;

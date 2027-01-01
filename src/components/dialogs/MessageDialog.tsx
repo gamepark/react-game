@@ -83,14 +83,9 @@ const noPadding = css`
   padding: 0;
 `
 
-/** After the theme: whatever the game draws around its messages, the panel touches the sides and the bottom of the window */
 const panelCss = css`
-  width: 100%;
-  max-width: none;
   max-height: 90vh;
   max-height: 90dvh;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
   font-size: calc(2.5em * var(--gp-scale));
 `
 
