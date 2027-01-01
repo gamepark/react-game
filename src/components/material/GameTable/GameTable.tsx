@@ -13,11 +13,13 @@ import { useViewTransition, ViewChangeProvider } from '../../view'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
 import { DraggedItemProvider } from './DraggedItemProvider'
+import { fitBoundaries } from './fitBoundaries'
 import { GameMaterialDisplay } from './GameMaterialDisplay'
 import { GameTableContext } from './GameTableContext'
 import { ItemSensor } from './ItemSensor'
 import { measureAtRest } from './measureAtRest'
 import { NoZoomScaleProvider, ZoomScaleProvider } from './ScaleContext'
+import { useWindowRatio } from './useWindowRatio'
 import dropItemMove = MaterialMoveBuilder.dropItemMove
 
 export type GameTableProps = {
@@ -27,6 +29,14 @@ export type GameTableProps = {
   xMax: number
   yMin: number
   yMax: number
+  /**
+   * The table gets wider or higher until it fills the window, whatever its shape: `xMin`, `xMax`, `yMin` and `yMax` are then the least it needs.
+   * It grows as much on both sides, so that everything stays where it is around the center. What must follow an edge says it in its locator:
+   * `locationOrigin = { x: OriginType.Center, y: OriginType.Max }` counts its coordinates from the bottom (see {@link Locator.locationOrigin}).
+   *
+   * What the game draws itself in the table is placed from its top left corner, which moves: {@link useGameTableContext} gives the real boundaries.
+   */
+  fitToScreen?: boolean
   perspective?: number
   margin?: { left: number, top: number, right: number, bottom: number }
   tableFontSize?: number
@@ -43,7 +53,7 @@ export type GameTableProps = {
 } & HTMLAttributes<HTMLDivElement>
 
 /** The props of the table a portrait layout can change */
-export type TableDimensions = Pick<GameTableProps, 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'margin' | 'tableFontSize' | 'verticalCenter' | 'zoom' | 'maxZoom'>
+export type TableDimensions = Pick<GameTableProps, 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'fitToScreen' | 'margin' | 'tableFontSize' | 'verticalCenter' | 'zoom' | 'maxZoom'>
 
 type Margin = NonNullable<GameTableProps['margin']>
 
@@ -66,10 +76,11 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
     collisionAlgorithm,
     snapToCenter = true,
     perspective,
-    xMin,
-    xMax,
-    yMin,
-    yMax,
+    xMin: minX,
+    xMax: maxX,
+    yMin: minY,
+    yMax: maxY,
+    fitToScreen = false,
     margin = defaultMargin,
     tableFontSize = 5,
     verticalCenter,
@@ -79,6 +90,9 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
     ...props
   }: Omit<GameTableProps, 'portrait'> = isPortrait ? { ...tableProps, ...portrait } : tableProps
   // Dimensions calculations
+  const windowRatio = useWindowRatio(fitToScreen)
+  const needed = { xMin: minX, xMax: maxX, yMin: minY, yMax: maxY }
+  const { xMin, xMax, yMin, yMax } = windowRatio === undefined ? needed : fitBoundaries(needed, windowRatio, margin)
   const tableWidth = xMax - xMin
   const tableHeight = yMax - yMin
   const hm = margin.left + margin.right
@@ -142,17 +156,17 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
   }, [enableZoom])
 
   // Another table when the player turns their phone: it is seen whole again
-  // A vertical table can also change height with the screen: when it was seen whole, it stays so
+  // A vertical table can also change height with the screen, like the ones that fit to it: when it was seen whole, it stays so
   const shown = useRef({ isPortrait, minScale })
   useEffect(() => {
     const previous = shown.current
     shown.current = { isPortrait, minScale }
     if (!zoomRef.current) return
     const isTurned = previous.isPortrait !== isPortrait
-    const isResized = isPortrait && previous.minScale !== minScale
+    const isResized = (isPortrait || fitToScreen) && previous.minScale !== minScale
     const wasSeenWhole = zoomRef.current.instance.state.scale <= Math.max(previous.minScale, minScale) * 1.001
     if (isTurned || (isResized && wasSeenWhole)) zoomRef.current.centerView(minScale, 0)
-  }, [isPortrait, minScale])
+  }, [isPortrait, fitToScreen, minScale])
 
   // When in-app zoom is enabled, disable native zoom; otherwise allow pinch-to-zoom
   useEffect(() => {
@@ -177,7 +191,7 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
   const wrapperStyle = useMemo(() => getWrapperStyle(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
   const modifiers = useMemo(() => snapToCenter ? [snapCenterToCursor] : undefined, [snapToCenter])
   const boundaries = useMemo(() => ({ xMin, xMax, yMin, yMax }), [xMin, xMax, yMin, yMax])
-  const contextValue = useMemo(() => ({ zoom: enableZoom }), [enableZoom])
+  const contextValue = useMemo(() => ({ zoom: enableZoom, boundaries }), [enableZoom, boundaries])
 
   // `centerZoomedOut` below keeps the free space split evenly on both sides once the table is smaller than the
   // wrapper, which happens on every screen wider than the table ratio. Without it, react-zoom-pan-pinch v4 gives
