@@ -1,5 +1,6 @@
 import { ReactZoomPanPinchContext, useControls, ZoomToElementOptions, ZoomToElementTarget } from 'react-zoom-pan-pinch'
 import { Margin } from '../components'
+import { useGameTableContext } from '../components/material/GameTable/GameTableContext'
 
 type ZoomToElementsOptions = {
   scale?: number
@@ -18,9 +19,11 @@ type ZoomToElementsOptions = {
  */
 export function useZoomToElements(): (elements: ZoomToElementTarget[], options?: ZoomToElementsOptions) => Promise<void> {
   const { instance, zoomToElement } = useControls()
+  const { scaleUnit = 1 } = useGameTableContext()
   return (elements: ZoomToElementTarget[], options: ZoomToElementsOptions = {}) => {
     const { margin, ...zoomOptions } = options
-    return zoomToElement(elements, { ...zoomOptions, ...fitMargin(instance, elements, margin, options.scale) })
+    const scale = options.scale && options.scale * scaleUnit
+    return zoomToElement(elements, { ...zoomOptions, scale, ...fitMargin(instance, elements, margin, scale) })
   }
 }
 

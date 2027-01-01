@@ -20,6 +20,7 @@ export const GameTableNavigation: FC<GameTableNavigationProps> = (props) => {
 
 const GameTableNavigationInner: FC<GameTableNavigationProps> = (props) => {
   const { scaleStep = 0.1, ...rest } = props
+  const { scaleUnit = 1 } = useGameTableContext()
   const { zoomIn, zoomOut } = useControls()
   const [isMin, setIsMin] = useState(false)
   const [isMax, setIsMax] = useState(false)
@@ -29,10 +30,10 @@ const GameTableNavigationInner: FC<GameTableNavigationProps> = (props) => {
   })
   return createPortal(
     <div css={navigationContainer} {...rest}>
-      <button css={button} onClick={() => zoomIn(scaleStep)} disabled={isMax}>
+      <button css={button} onClick={() => zoomIn(scaleStep * scaleUnit)} disabled={isMax}>
         <FontAwesomeIcon icon={faSearchPlus} css={iconCss}/>
       </button>
-      <button css={button} onClick={() => zoomOut(scaleStep)} disabled={isMin}>
+      <button css={button} onClick={() => zoomOut(scaleStep * scaleUnit)} disabled={isMin}>
         <FontAwesomeIcon icon={faSearchMinus} css={iconCss}/>
       </button>
     </div>,
