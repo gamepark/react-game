@@ -13,6 +13,7 @@ import { useViewTransition, ViewChangeProvider } from '../../view'
 import { dataIsDisplayedItem } from '../DraggableMaterial'
 import { getBestDropMove } from '../utils/getBestDropMove'
 import { DraggedItemProvider } from './DraggedItemProvider'
+import { getDefaultTableFontSize, getScaleUnit, isTouchScreen } from './drawnSize'
 import { fitBoundaries } from './fitBoundaries'
 import { GameMaterialDisplay } from './GameMaterialDisplay'
 import { GameTableContext } from './GameTableContext'
@@ -39,6 +40,13 @@ export type GameTableProps = {
   fitToScreen?: boolean
   perspective?: number
   margin?: { left: number, top: number, right: number, bottom: number }
+  /**
+   * The size the table is drawn at when it can be zoomed, in percents of the height of the screen: it is then shrunk to fit the screen.
+   * Drawn larger, it stays sharp when it is zoomed and where a locator enlarges the pieces: Safari and Firefox only stretch what is drawn.
+   * But it takes the memory of this size all the time, which a phone may not have.
+   * By default 5, and on a touch screen no more than 2.5 times the size the table is first seen at.
+   * A game that gives it chooses it for every screen: small for a phone is blurred on a computer.
+   */
   tableFontSize?: number
   verticalCenter?: boolean
   zoom?: boolean
@@ -82,7 +90,7 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
     yMax: maxY,
     fitToScreen = false,
     margin = defaultMargin,
-    tableFontSize = 5,
+    tableFontSize: chosenFontSize,
     verticalCenter,
     zoom,
     maxZoom,
@@ -101,8 +109,12 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
   const ratioWithMargins = ((100 - vm) * ratio + hm) / 100
 
   // Scale calculations
-  const minScale = (100 - vm) / tableFontSize / tableHeight
-  const maxScale = maxZoom !== undefined ? minScale * maxZoom : minScale > 0.9 ? minScale : 1
+  const seenFontSize = (100 - vm) / tableHeight
+  const isTouch = useMemo(isTouchScreen, [])
+  const tableFontSize = chosenFontSize ?? getDefaultTableFontSize(seenFontSize, isTouch)
+  const scaleUnit = getScaleUnit(tableFontSize, chosenFontSize !== undefined)
+  const minScale = seenFontSize / tableFontSize
+  const maxScale = maxZoom !== undefined ? minScale * maxZoom : Math.max(scaleUnit, minScale > 0.9 ? minScale : 1)
   const enableZoom = zoom ?? minScale < 0.9
 
   // Drag & drop
@@ -157,16 +169,16 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
 
   // Another table when the player turns their phone: it is seen whole again
   // A vertical table can also change height with the screen, like the ones that fit to it: when it was seen whole, it stays so
-  const shown = useRef({ isPortrait, minScale })
+  const shown = useRef({ isPortrait, minScale, tableFontSize })
   useEffect(() => {
     const previous = shown.current
-    shown.current = { isPortrait, minScale }
+    shown.current = { isPortrait, minScale, tableFontSize }
     if (!zoomRef.current) return
     const isTurned = previous.isPortrait !== isPortrait
-    const isResized = (isPortrait || fitToScreen) && previous.minScale !== minScale
+    const isResized = (isPortrait || fitToScreen) && (previous.minScale !== minScale || previous.tableFontSize !== tableFontSize)
     const wasSeenWhole = zoomRef.current.instance.state.scale <= Math.max(previous.minScale, minScale) * 1.001
     if (isTurned || (isResized && wasSeenWhole)) zoomRef.current.centerView(minScale, 0)
-  }, [isPortrait, fitToScreen, minScale])
+  }, [isPortrait, fitToScreen, minScale, tableFontSize])
 
   // When in-app zoom is enabled, disable native zoom; otherwise allow pinch-to-zoom
   useEffect(() => {
@@ -191,7 +203,7 @@ export const GameTable: FC<GameTableProps> = ({ portrait, ...tableProps }) => {
   const wrapperStyle = useMemo(() => getWrapperStyle(margin, vm, hm, ratio, verticalCenter), [margin, vm, hm, ratio, verticalCenter])
   const modifiers = useMemo(() => snapToCenter ? [snapCenterToCursor] : undefined, [snapToCenter])
   const boundaries = useMemo(() => ({ xMin, xMax, yMin, yMax }), [xMin, xMax, yMin, yMax])
-  const contextValue = useMemo(() => ({ zoom: enableZoom, boundaries }), [enableZoom, boundaries])
+  const contextValue = useMemo(() => ({ zoom: enableZoom, boundaries, scaleUnit }), [enableZoom, boundaries, scaleUnit])
 
   // `centerZoomedOut` below keeps the free space split evenly on both sides once the table is smaller than the
   // wrapper, which happens on every screen wider than the table ratio. Without it, react-zoom-pan-pinch v4 gives
