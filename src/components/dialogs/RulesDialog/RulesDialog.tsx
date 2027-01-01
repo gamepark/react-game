@@ -14,6 +14,7 @@ export type RulesDialogProps = {
   back?: () => void
 } & DialogProps
 
+/** The big dialogs: helps, result... On a vertical screen, it is a panel at the bottom of the window, like the {@link MessageDialog} */
 export const RulesDialog: FC<RulesDialogProps> = ({ close, back, children, ...props }: RulesDialogProps) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
@@ -23,8 +24,8 @@ export const RulesDialog: FC<RulesDialogProps> = ({ close, back, children, ...pr
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null)
   if (theme.dialog.header) {
     return (
-      <Dialog onBackdropClick={close} css={[dialogCss, isPortrait && portraitDialogCss]} {...props}>
-        <div css={[columnCss, isPortrait && portraitDialogCss]}>
+      <Dialog isPanel={isPortrait} onBackdropClick={close} css={[dialogCss, isPortrait && panelHeightCss]} {...props}>
+        <div css={columnCss}>
           <div css={[headerCss, isPortrait && portraitHeaderCss]}>
             <DialogHeader close={close} back={back} titleRef={setTitleSlot}/>
           </div>
@@ -34,7 +35,7 @@ export const RulesDialog: FC<RulesDialogProps> = ({ close, back, children, ...pr
     )
   }
   return (
-    <Dialog onBackdropClick={close} css={[dialogCss, isPortrait && portraitDialogCss]} {...props}>
+    <Dialog isPanel={isPortrait} onBackdropClick={close} css={[dialogCss, isPortrait && panelHeightCss]} {...props}>
       {close && (CloseButton ? <CloseButton onClick={close}/> : <FontAwesomeIcon icon={faXmark} css={[dialogCloseIcon, theme.dialog.closeIcon]} onClick={close}/>)}
       {back && (BackButton ? <BackButton onClick={back}/> : <FontAwesomeIcon icon={faArrowLeft} title={t('Back')} css={[dialogBackIcon, theme.dialog.backIcon]} onClick={back}/>)}
       {children}
@@ -50,19 +51,18 @@ const dialogCss = css`
   padding: 0;
 `
 
-const portraitDialogCss = css`
-  max-width: 94vw;
-  max-width: 94dvw;
-  max-height: 94vh;
-  max-height: 94dvh;
+/** The gesture bar of the phone is under the content */
+const panelHeightCss = css`
+  max-height: calc(90vh - env(safe-area-inset-bottom));
+  max-height: calc(90dvh - env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
 `
 
 /** The content scrolls under the header */
 const columnCss = css`
   display: flex;
   flex-direction: column;
-  max-height: 90vh;
-  max-height: 90dvh;
+  max-height: inherit;
 
   > * {
     min-height: 0;

@@ -4,6 +4,7 @@ import { MaterialGame } from '@gamepark/rules-api'
 import { ButtonHTMLAttributes, FC, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGame, usePlay } from '../../../hooks'
+import { useIsPortrait } from '../../../hooks/useScreen'
 import { useTutorialStep } from '../../../hooks/useTutorialStep'
 import { Dialog } from '../../dialogs'
 import { ThemeButton } from '../ThemeButton'
@@ -25,6 +26,7 @@ export const PlayMoveButton: FC<PlayMoveButtonProps> = (props) => {
   const { move, moves = move ? [move] : [], confirmation, delayed, skipAnimation, local, transient, onPlay, auto, ...rest } = props
   const play = usePlay()
   const { t } = useTranslation('common')
+  const isPortrait = useIsPortrait()
   const [showDialog, setShowDialog] = useState<boolean>(false)
   const [displayedLongEnough, setDisplayedLongEnough] = useState(false)
   const disabled = !moves.length
@@ -80,7 +82,7 @@ export const PlayMoveButton: FC<PlayMoveButtonProps> = (props) => {
   return (
     <>
       {!!confirmation && (
-        <Dialog key="dialog" open={showDialog} onBackdropClick={() => setShowDialog(false)} css={[flex, confirmationDialogCss]}>
+        <Dialog key="dialog" isPanel={isPortrait} open={showDialog} onBackdropClick={() => setShowDialog(false)} css={[flex, confirmationDialogCss, isPortrait && panelCss]}>
           <div css={content}>
             <p>{confirmation.text}</p>
             <div css={buttons}>
@@ -141,6 +143,15 @@ const confirmationDialogCss = css`
   border-radius: 1em;
   box-shadow: 0 0 0.2em black;
   font-family: var(--gp-font-family);
+`
+
+/** The gesture bar of the phone is under the buttons */
+const panelCss = css`
+  padding-bottom: calc(1em + env(safe-area-inset-bottom));
+
+  > div {
+    flex: 1;
+  }
 `
 
 const countdownCss = (countdown: number) => css`

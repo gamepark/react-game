@@ -49,6 +49,32 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
   const seats = usePlayerIds()
   let row = (gameMode === GameMode.TOURNAMENT ? 3 : gameMode === GameMode.COMPETITIVE ? 2 : 1) + (scoringCells?.length ?? 0)
 
+  const buttons = <>
+    {gameMode === GameMode.TOURNAMENT && tournament ?
+      <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/tournaments/${tournament.number}`}>
+        {t('result.tournament.link')}
+      </NavButton>
+      :
+      <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}`}>{t('Back to Game Park')}</NavButton>
+    }
+    {gameMode === GameMode.COMPETITIVE &&
+      <NavButton css={theme.dialog.buttons} url={playAgainUrl}>
+        {t('Play again')}
+      </NavButton>
+    }
+    {gameMode === GameMode.COMPETITIVE &&
+      <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/ranking`}>
+        {t('See overall ranking')}
+      </NavButton>
+    }
+  </>
+  const tutorialButtons = <>
+    <RestartTutorialButton css={theme.dialog.buttons}/>
+    <NavButton css={theme.dialog.buttons} url={playUrl(locale, context.game)}>
+      <FontAwesomeIcon icon={faChessPawn}/>{t('Play')}
+    </NavButton>
+  </>
+
   return (
     // RulesDialog wraps Dialog with the standard close button slot (theme.dialog.closeButton)
     // so the result popup shares the same chrome — and the same font-size context — as
@@ -57,25 +83,7 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
     <RulesDialog close={close} css={[style, isPortrait && portraitStyle, theme.result?.container]} {...props}>
       <div css={[helpDialogContentCss, scrollableContent, isPortrait && portraitContent, theme.dialog.content, theme.result?.content]}>
         <DialogTitle css={theme.result?.header}><ResultText dialog/></DialogTitle>
-        <div css={[buttonLine, theme.result?.buttons]}>
-          {gameMode === GameMode.TOURNAMENT && tournament ?
-            <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/tournaments/${tournament.number}`}>
-              {t('result.tournament.link')}
-            </NavButton>
-            :
-            <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}`}>{t('Back to Game Park')}</NavButton>
-          }
-          {gameMode === GameMode.COMPETITIVE &&
-            <NavButton css={theme.dialog.buttons} url={playAgainUrl}>
-              {t('Play again')}
-            </NavButton>
-          }
-          {gameMode === GameMode.COMPETITIVE &&
-            <NavButton css={theme.dialog.buttons} url={`${PLATFORM_URI}/${locale}/board-games/${context.game}/ranking`}>
-              {t('See overall ranking')}
-            </NavButton>
-          }
-        </div>
+        {!isPortrait && <div css={[buttonLine, theme.result?.buttons]}>{buttons}</div>}
         <div css={[gridCss, row > 1 ? multiRows(rankedPlayers.length, row) : singleRow(rankedPlayers.length), isPortrait && portraitGrid, theme.result?.table]}>
           {row > 1 && <div css={stickyHeader}/>}
           {gameMode === GameMode.TOURNAMENT && <div css={[borderTopCss, left]}>{t('Tournament')}</div>}
@@ -103,16 +111,17 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
         {gameMode === GameMode.TUTORIAL &&
           <div>
             <p css={css`white-space: break-spaces;`}>{t('tuto.over')}</p>
-            <p css={buttonsLine}>
-              <RestartTutorialButton css={theme.dialog.buttons}/>
-              <NavButton css={theme.dialog.buttons} url={playUrl(locale, context.game)}>
-                <FontAwesomeIcon icon={faChessPawn}/>{t('Play')}
-              </NavButton>
-            </p>
+            {!isPortrait && <p css={buttonsLine}>{tutorialButtons}</p>}
           </div>
         }
         {gameId !== null && <RematchSection openDialog={openDialog}/>}
       </div>
+      {isPortrait &&
+        <footer css={[theme.dialog.footer, theme.result?.buttons, panelButtonsCss]}>
+          {buttons}
+          {gameMode === GameMode.TUTORIAL && tutorialButtons}
+        </footer>
+      }
     </RulesDialog>
   )
 }
@@ -218,11 +227,9 @@ const style = css`
 `
 
 const portraitStyle = css`
-  width: 94vw;
-  width: 94dvw;
-  max-height: 94vh;
-  max-height: 94dvh;
-  padding: 4em 0.8em 1.6em;
+  max-height: calc(90vh - 4em);
+  max-height: calc(90dvh - 4em);
+  padding: 4em 0.8em 0;
 `
 
 /**
@@ -289,6 +296,36 @@ const buttonLine = css`
   flex-wrap: wrap;
   justify-content: space-evenly;
   gap: 1em;
+`
+
+/**
+ * On a vertical screen, the buttons are under the thumb and the table scrolls above them, as in the {@link MessageDialog}. They fill
+ * their line. From the bottom up: the one that only leaves the game is the lowest.
+ */
+const panelButtonsCss = css`
+  && {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 0.6em;
+    margin: 0;
+    padding: 0.8em 1em calc(1em + env(safe-area-inset-bottom));
+    font-size: calc(2.5em * var(--gp-scale));
+  }
+
+  && > * {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    min-height: 2.6em;
+    margin: 0;
+    font-size: 1.05em;
+    touch-action: manipulation;
+  }
 `
 
 const gridCss = css`

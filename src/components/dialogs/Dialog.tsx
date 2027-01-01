@@ -63,7 +63,7 @@ export const Dialog = ({ children, open, backdropCss, onBackdropClick, transitio
   const resolvedDialogButtonsCss = [dialogButtonBaseCss, theme.buttons, theme.dialog.buttons]
   const [show, hideDialog] = isPanel ? [panelShow, panelHide] : [dialogShow, dialogHide]
   const dialogContent = (
-    <div onClick={event => event.stopPropagation()} css={[dialogCss, isPortrait && portraitDialogCss, open || inline ? (theme.dialog.openAnimation ?? show(transitionDelay)) : (theme.dialog.closeAnimation ?? hideDialog(transitionDelay)), theme.dialog.container]} {...props}>
+    <div onClick={event => event.stopPropagation()} css={[dialogCss, isPortrait && portraitDialogCss, open || inline ? (theme.dialog.openAnimation ?? show(transitionDelay)) : (theme.dialog.closeAnimation ?? hideDialog(transitionDelay)), theme.dialog.container, isPanel && panelCss]} {...props}>
       {children}
     </div>
   )
@@ -220,6 +220,18 @@ const panelBackdropCss = css`
 
 const panelWrapperCss = css`
   width: 100%;
+`
+
+/**
+ * Whatever the size that the game gives to its dialogs, a panel touches the sides and the bottom of the window.
+ * The same round corners for all of them: the radius that a game gives to its windows, in em, is not seen on a phone.
+ */
+const panelCss = css`
+  && {
+    width: auto;
+    max-width: none;
+    border-radius: min(4.5vw, 24px) min(4.5vw, 24px) 0 0;
+  }
 `
 
 const dialogWrapperCss = css`

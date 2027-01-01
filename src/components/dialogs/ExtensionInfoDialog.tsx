@@ -5,8 +5,10 @@ import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { FC, ReactNode, useCallback, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useIsPortrait } from '../../hooks/useScreen'
 import { gameContext } from '../GameProvider'
 import { RulesDialog } from './RulesDialog'
+import { panelNavigationCss } from './RulesDialog/BottomBarNavigation'
 
 export type ExtensionInfoDialogProps = {
   /** One node per extension. Each node renders its own popup content (title, text, cards…). */
@@ -124,11 +126,12 @@ type ExtensionNavProps = {
 const ExtensionNav: FC<ExtensionNavProps> = ({ total, currentIndex, onPrevious, onNext, onClose }) => {
   const { t } = useTranslation()
   const theme = useTheme()
+  const isPortrait = useIsPortrait()
   const primary = theme.palette.primary
 
   if (total === 1) {
     return (
-      <div css={[barCss(primary), singleSlideBarCss, theme.dialog.navigationCss]}>
+      <div css={[barCss(primary), singleSlideBarCss, theme.dialog.navigationCss, isPortrait && panelNavigationCss]}>
         <button css={btnCss(primary)} onClick={onClose}>
           <span>{t('Close', { ns: 'common' })}</span>
         </button>
@@ -138,17 +141,17 @@ const ExtensionNav: FC<ExtensionNavProps> = ({ total, currentIndex, onPrevious, 
 
   const isLast = currentIndex === total - 1
   return (
-    <div css={[barCss(primary), theme.dialog.navigationCss]}>
+    <div css={[barCss(primary), theme.dialog.navigationCss, isPortrait && panelNavigationCss]}>
       <button css={btnCss(primary)} onClick={onPrevious} disabled={!onPrevious}>
         <FontAwesomeIcon icon={faChevronLeft} css={iconCss}/>
         <span>{t('Previous', { ns: 'common' })}</span>
       </button>
       <div css={counterCss}>
-        <div css={dotsCss}>
+        {!isPortrait && <div css={dotsCss}>
           {Array.from({ length: Math.min(total, 8) }, (_, i) => (
             <div key={i} css={[dotCss(primary), i === Math.min(currentIndex, 7) && activeDotCss(primary)]}/>
           ))}
-        </div>
+        </div>}
         <span>{currentIndex + 1} / {total}</span>
       </div>
       {isLast ? (
@@ -177,8 +180,7 @@ const containerCss = css`
 const layoutCss = css`
   display: flex;
   flex-direction: column;
-  max-height: 90vh;
-  max-height: 90dvh;
+  max-height: inherit;
 `
 
 /* Same em base as the framework's help dialogs (helpDialogContentCss) so the popup body
