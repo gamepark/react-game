@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countPages, getHiddenCounts, getPageOffset, getSidePages, getSwipedPage, getSwipeShift } from './carouselPages'
+import { countPages, getHiddenCounts, getPageOffset, getPageShowing, getSidePages, getSwipedPage, getSwipeShift } from './carouselPages'
 
 const row = { count: 7, visible: 3, gap: 8 }
 const toTheLeft = { ...row, gap: -8 }
@@ -30,6 +30,22 @@ describe('carousel pages', () => {
     expect([0, 1, 2].map((page) => getHiddenCounts(row, page))).toEqual([{ left: 0, right: 4 }, { left: 3, right: 1 }, { left: 4, right: 0 }])
     expect(getHiddenCounts(toTheLeft, 0)).toEqual({ left: 4, right: 0 })
     expect(getHiddenCounts({ ...row, count: 2 }, 0)).toEqual({ left: 0, right: 0 })
+  })
+
+  it('shows the page of some items', () => {
+    expect(getPageShowing(row, 0, [4])).toBe(1)
+    expect(getPageShowing(row, 0, [6])).toBe(2)
+    expect(getPageShowing(row, 2, [0, 1])).toBe(0)
+    expect(getPageShowing(toTheLeft, 0, [6])).toBe(2)
+    // On the page that shows the most of them
+    expect(getPageShowing(row, 0, [2, 3, 4])).toBe(1)
+  })
+
+  it('stays on the page when no other one shows more', () => {
+    expect(getPageShowing(row, 1, [])).toBe(1)
+    expect(getPageShowing(row, 2, [4])).toBe(2)
+    expect(getPageShowing(row, 1, [0, 3])).toBe(1)
+    expect(getPageShowing(row, 9, [6])).toBe(2)
   })
 
   it('changes page with a long swipe, or a short and quick one', () => {

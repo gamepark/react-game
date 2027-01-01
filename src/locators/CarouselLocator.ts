@@ -70,6 +70,7 @@ export class CarouselLocator<P extends number = number, M extends number = numbe
   /**
    * Function to override to show another page than the first one, for instance the one of a card to play: see {@link getPageOf}.
    * It is shown until the player chooses another page, and each time the result changes.
+   * The items that the tutorial puts in focus need nothing: their page is shown.
    * @param _location Location area of the items
    * @param _context Context of the game
    * @returns The page, from 0

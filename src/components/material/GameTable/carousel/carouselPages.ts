@@ -1,3 +1,5 @@
+import { range } from 'es-toolkit'
+
 /**
  * @property count How many items there are in the row
  * @property visible How many are seen at once
@@ -31,6 +33,19 @@ export const getHiddenCounts = (row: CarouselRow, page: number) => {
   const before = getFirstSeen(row, page)
   const after = Math.max(0, row.count - row.visible - before)
   return row.gap < 0 ? { left: after, right: before } : { left: before, right: after }
+}
+
+/**
+ * The page to show for some items to be seen, given by their places from the first item of the row. The player stays on their page when no
+ * other one shows more of them.
+ */
+export const getPageShowing = (row: CarouselRow, page: number, places: number[]) => {
+  const countSeen = (page: number) => {
+    const first = getFirstSeen(row, page)
+    // The places are measured: they are not always exact
+    return places.filter((place) => place > first - 0.01 && place < first + row.visible - 0.99).length
+  }
+  return range(countPages(row)).reduce((best, other) => countSeen(other) > countSeen(best) ? other : best, limitPage(row, page))
 }
 
 /** In milliseconds: how long a row that is released would go on */
