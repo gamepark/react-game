@@ -4,7 +4,7 @@ import { faCommentDots } from '@fortawesome/free-regular-svg-icons/faCommentDots
 import { faTimes } from '@fortawesome/free-solid-svg-icons/faTimes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { GameMode, useGameSelector } from '@gamepark/react-client'
-import { FC, useContext, useEffect, useState } from 'react'
+import { FC, useCallback, useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useKeyDown } from '../../hooks'
 import { useIsPortrait } from '../../hooks/useScreen'
@@ -13,6 +13,7 @@ import { backdrop, displayBackdrop, portraitBackdrop } from '../menus'
 import { hide, menuBaseCss, menuFloatingButtonCss, menuFontSize, paletteMenuBaseCss, palettePrimaryButtonCss } from '../menus/menuCss'
 import { Chat } from './Chat'
 import { History } from './History'
+import { CloseJournalContext } from './useCloseJournal'
 import { useKeyboardSpace } from './useKeyboardSpace'
 
 // Note: local "tabButtonCss" to avoid naming conflict with imported buttonCss from css/
@@ -36,6 +37,7 @@ export const JournalTabs: FC<JournalTabsProps> = (props) => {
   const chatEnabled = gameMode == GameMode.FRIENDLY || gameMode === GameMode.TOURNAMENT
   const [tab, setTab] = useState<JournalTab | undefined>()
   const [isOpen, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
   const isPortrait = useIsPortrait()
   const keyboardSpace = useKeyboardSpace(isPortrait && isOpen)
   useKeyDown('Enter', () => setOpen(true))
@@ -71,7 +73,9 @@ export const JournalTabs: FC<JournalTabsProps> = (props) => {
             <Chat css={[!isChatOpened && closed]} open={isChatOpened} gameId={gameId}/>
           )}
           {logEnabled && (
-            <History css={[css`justify-self: flex-start`, !isLogOpened && closed]} open={isLogOpened}/>
+            <CloseJournalContext.Provider value={close}>
+              <History css={[css`justify-self: flex-start`, !isLogOpened && closed]} open={isLogOpened}/>
+            </CloseJournalContext.Provider>
           )}
         </div>
       </div>
