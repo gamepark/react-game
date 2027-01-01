@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { notifyGameChanged, platformGameUrl } from '../../../utilities/platform.util'
 import { NavButton } from '../../menus/Menu/NavButton'
 import { menuButtonCss, paletteMenuButtonCss } from '../../menus/menuCss'
+import { primaryButtonCss } from './primaryButtonCss'
 
 type RematchData = {
   id: string
@@ -38,64 +39,50 @@ export const RematchDisplay = ({ rematch }: Props) => {
       unsubscribeFromChannel(channelName)
     }
   }, [])
+  const isAsked = !!player && !player.ready
   return (
-    <>
-      <h3 css={rematchTitle}>{
+    <div css={offerCss} data-rematch>
+      <strong>{
         me?.user.id === rematch.players[0].userId ?
           t('rematch.mine') :
           rematch.startDate ?
             t('rematch.offered', { player: rematch.players[0].name }) :
             t('rematch.offer', { player: rematch.players[0].name })
-      }</h3>
-      {player && !player.ready && <div css={css`margin-bottom: 0.5em;`}>
-        <button css={[menuButtonCss, paletteMenuButtonCss, theme.menu?.button, rematchButton, declineButton, theme.dialog.buttons]} onClick={() => refuseRematch(rematch.id)}>
-          {t('rematch.decline')}
-        </button>
-        <button css={[menuButtonCss, paletteMenuButtonCss, theme.menu?.button, rematchButton, acceptButton, theme.dialog.buttons]} onClick={() => acceptRematch(rematch.id)}>
-          {t('rematch.accept')}
-        </button>
-      </div>}
-      <NavButton css={[rematchButton, theme.dialog.buttons]} url={platformGameUrl(rematch.id, new URLSearchParams(window.location.search).get('locale') || 'en')}>
-        {t('rematch.go')}
-      </NavButton>
-    </>
+      }</strong>
+      <div css={answersCss}>
+        {isAsked ? <>
+          <button css={[menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons, theme.dialog.secondaryButtons]} onClick={() => refuseRematch(rematch.id)}>
+            {t('rematch.decline')}
+          </button>
+          <button css={[menuButtonCss, paletteMenuButtonCss, primaryButtonCss, theme.menu?.button, theme.dialog.buttons]} onClick={() => acceptRematch(rematch.id)}>
+            {t('rematch.accept')}
+          </button>
+        </> :
+          <NavButton css={[primaryButtonCss, theme.dialog.buttons]} url={platformGameUrl(rematch.id, new URLSearchParams(window.location.search).get('locale') || 'en')}>
+            {t('rematch.go')}
+          </NavButton>
+        }
+      </div>
+    </div>
   )
 }
 
-const rematchTitle = css`
-  margin: 1em;
+/** A line of its own over the other buttons */
+const offerCss = css`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em 1em;
 `
 
-const acceptButton = css`
-  margin-left: 1em;
-  border: 0.05em solid #ffb24a;
-  background-color: #ffb24a;
+const answersCss = css`
+  display: flex;
+  gap: 0.6em;
 
-  &:focus, &:hover {
-    background: #fea429;
+  && > * {
+    margin: 0;
   }
-
-  &:active {
-    background: #ff9608;
-  }
-`
-
-const declineButton = css`
-  border: 0.05em solid #bbb;
-  background-color: #bbb;
-
-  &:focus, &:hover {
-    background: #aaa;
-  }
-
-  &:active {
-    background: #999;
-  }
-`
-
-const rematchButton = css`
-  display: inline-block;
-  padding: 0.4em 0.6em;
 `
 
 const getGameLocation = (rematch: RematchData) => {
