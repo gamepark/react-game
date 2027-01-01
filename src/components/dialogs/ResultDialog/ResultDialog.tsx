@@ -335,6 +335,8 @@ const gridCss = css`
 
   > div {
     padding: 0.6em;
+    /* A number beside a higher icon */
+    align-content: center;
   }
 `
 
