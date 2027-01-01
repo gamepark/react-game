@@ -3,8 +3,11 @@ import { GridBoundaries, isSameLocationArea, Location, MaterialItem } from '@gam
 import { FC, useLayoutEffect, useRef, useState } from 'react'
 import { useMaterialContext } from '../../../../hooks'
 import { Carousel, getOriginDeltaPosition, hasCarousel, Locator, MaterialContext, OriginType } from '../../../../locators'
+import { layoutDurationVariable } from '../../../view'
+import { MaterialFocus, useFocusContext } from '../focus'
 import { CarouselArrow, countArrowWidth } from './CarouselArrow'
-import { getHiddenCounts, getPageOffset, getSidePages, limitPage } from './carouselPages'
+import { getHiddenCounts, getPageOffset, getPageShowing, getSidePages, limitPage } from './carouselPages'
+import { getFocusedPlaces } from './focusedPlaces'
 import { getTable, useCarouselSwipe } from './useCarouselSwipe'
 
 type Size = { width: number, height: number }
@@ -47,6 +50,25 @@ const getCarouselAreas = (context: MaterialContext): CarouselArea[] => {
   })
 }
 
+/**
+ * @property asked The page asked by the game
+ * @property chosen The page chosen since then, by the player or to show a focus
+ * @property focus The last focus whose page was chosen
+ * @property isAtOnce The row does not slide to its page: the zoom of the focus measures where its items are
+ */
+type PageState = { asked: number, chosen?: number, focus?: MaterialFocus, isAtOnce?: boolean }
+
+/** Without the transition of the items */
+const moveAtOnce = (table: HTMLElement, move: () => void) => {
+  const duration = table.style.getPropertyValue(layoutDurationVariable)
+  table.style.setProperty(layoutDurationVariable, '0s')
+  move()
+  // The browser computes the new places before the transition is back
+  table.getBoundingClientRect()
+  if (duration) table.style.setProperty(layoutDurationVariable, duration)
+  else table.style.removeProperty(layoutDurationVariable)
+}
+
 type CarouselDisplayProps = CarouselArea & { context: MaterialContext, boundaries: GridBoundaries }
 
 const CarouselDisplay: FC<CarouselDisplayProps> = ({ location, locator, carousel, size, context, boundaries }) => {
@@ -54,15 +76,25 @@ const CarouselDisplay: FC<CarouselDisplayProps> = ({ location, locator, carousel
   const { visible, gap, page: askedPage, cssVariable, arrowSize, showHiddenCount, Arrow } = carousel
 
   // The page asked by the game, until the player chooses another one
-  const [state, setState] = useState<{ asked: number, chosen?: number }>({ asked: askedPage })
-  if (state.asked !== askedPage) setState({ asked: askedPage })
+  const [state, setState] = useState<PageState>({ asked: askedPage })
+  if (state.asked !== askedPage) setState({ asked: askedPage, focus: state.focus })
   const page = limitPage(carousel, state.chosen ?? askedPage)
-  const showPage = (chosen: number) => setState({ asked: askedPage, chosen })
+  const showPage = (chosen: number) => setState({ asked: askedPage, chosen, focus })
+
+  // What a focus shows must be seen. Then the player can still choose another page
+  const { focus } = useFocusContext()
+  if (state.focus !== focus) {
+    const focusedPage = focus ? getPageShowing(carousel, page, getFocusedPlaces(focus, { location, locator, carousel }, context)) : page
+    setState(focusedPage === page ? { ...state, focus } : { asked: askedPage, chosen: focusedPage, focus, isAtOnce: true })
+  }
 
   const offset = getPageOffset(carousel, page)
   // Before the browser draws: the first page shown does not slide
   useLayoutEffect(() => {
-    getTable(areaRef)?.style.setProperty(cssVariable, `${offset}em`)
+    const table = getTable(areaRef)
+    if (!table) return
+    if (state.isAtOnce) moveAtOnce(table, () => table.style.setProperty(cssVariable, `${offset}em`))
+    else table.style.setProperty(cssVariable, `${offset}em`)
   }, [cssVariable, offset])
   useLayoutEffect(() => {
     const table = getTable(areaRef)
