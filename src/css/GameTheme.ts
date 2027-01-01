@@ -86,7 +86,7 @@ export interface DialogTheme {
    * Without it, the title is inside the padding of the dialog, and the icons over its corners.
    */
   header?: Interpolation<GameTheme>
-  /** The line of buttons at the bottom of the message dialogs */
+  /** The line of buttons at the bottom of the message dialogs and of the result */
   footer?: Interpolation<GameTheme>
   /** The title (h2) of the message dialogs of the framework: give up, full screen, bug report, failures… */
   title?: Interpolation<GameTheme>
@@ -152,7 +152,7 @@ export interface ResultTheme {
   content?: Interpolation<GameTheme>
   /** The title of the result: who wins ({@link ScoringDescription.ResultDialogHeader} or the result text) */
   header?: Interpolation<GameTheme>
-  /** The line of navigation buttons (back to Game Park, play again, ranking) */
+  /** The line of navigation buttons (back to Game Park, play again, ranking), always visible at the bottom. Over {@link DialogTheme.footer} */
   buttons?: Interpolation<GameTheme>
   /** The scoring table: players as columns, scoring keys as rows */
   table?: Interpolation<GameTheme>

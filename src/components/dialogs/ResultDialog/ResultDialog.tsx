@@ -83,7 +83,6 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
     <RulesDialog close={close} css={[style, isPortrait && portraitStyle, theme.result?.container]} {...props}>
       <div css={[helpDialogContentCss, scrollableContent, isPortrait && portraitContent, theme.dialog.content, theme.result?.content]}>
         <DialogTitle css={theme.result?.header}><ResultText dialog/></DialogTitle>
-        {!isPortrait && <div css={[buttonLine, theme.result?.buttons]}>{buttons}</div>}
         <div css={[gridCss, row > 1 ? multiRows(rankedPlayers.length, row) : singleRow(rankedPlayers.length), isPortrait && portraitGrid, theme.result?.table]}>
           {row > 1 && <div css={stickyHeader}/>}
           {gameMode === GameMode.TOURNAMENT && <div css={[borderTopCss, left]}>{t('Tournament')}</div>}
@@ -109,19 +108,14 @@ export const ResultDialog = ({ openDialog, close, ...props }: Props) => {
           }
         </div>
         {gameMode === GameMode.TUTORIAL &&
-          <div>
-            <p css={css`white-space: break-spaces;`}>{t('tuto.over')}</p>
-            {!isPortrait && <p css={buttonsLine}>{tutorialButtons}</p>}
-          </div>
+          <p css={css`white-space: break-spaces;`}>{t('tuto.over')}</p>
         }
         {gameId !== null && <RematchSection openDialog={openDialog}/>}
       </div>
-      {isPortrait &&
-        <footer css={[theme.dialog.footer, theme.result?.buttons, panelButtonsCss]}>
-          {buttons}
-          {gameMode === GameMode.TUTORIAL && tutorialButtons}
-        </footer>
-      }
+      <footer css={[buttonLine, theme.dialog.footer, theme.result?.buttons, isPortrait && panelButtonsCss]}>
+        {buttons}
+        {gameMode === GameMode.TUTORIAL && tutorialButtons}
+      </footer>
     </RulesDialog>
   )
 }
@@ -222,8 +216,9 @@ const style = css`
      RulesHelpDialogContent wraps its content in a 3em-padding box,
      which is what gives every rules popup its consistent top breathing
      room. Mirroring it here keeps the ResultDialog visually aligned
-     with the rest of the dialog family. */
-  padding: 3em;
+     with the rest of the dialog family. The line of buttons brings
+     its own space under it. */
+  padding: 3em 3em 0;
 `
 
 const portraitStyle = css`
@@ -291,11 +286,19 @@ const stickyHeader = css`
   padding-bottom: 0.3em;
 `
 
+/** The table scrolls above the buttons, which are always visible. Same size as the content */
 const buttonLine = css`
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-evenly;
-  gap: 1em;
+  gap: 0.5em 1em;
+  padding: 0.6em 1em 0.8em;
+  font-size: 2.4em;
+
+  && > * {
+    margin: 0;
+  }
 `
 
 /**
@@ -390,12 +393,4 @@ const trophyIconCss = css`
 
 const left = css`
   text-align: left;
-`
-
-const buttonsLine = css`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-evenly;
-  gap: 1em;
-  margin: 0;
 `
