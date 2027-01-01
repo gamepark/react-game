@@ -1,7 +1,7 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
 import { GamePageState, PlayerQuitReason } from '@gamepark/react-client'
-import { Component, FC, PropsWithChildren, useContext, useMemo, useState } from 'react'
+import { Component, FC, MouseEvent, PropsWithChildren, useContext, useMemo, useState } from 'react'
 import { Provider, useStore } from 'react-redux'
 import { InlineDialogContext } from '../../../dialogs/Dialog'
 import { FailuresDialog } from '../../../dialogs/FailuresDialog'
@@ -10,6 +10,8 @@ import { BugReportDialog } from '../../../menus/BugReport/BugReportDialog'
 import { EjectPlayerDialog } from '../../../menus/EjectPlayer/EjectPlayerDialog'
 import { FullscreenDialog } from '../../../menus/Fullscreen/FullscreenDialog'
 import { GiveUpDialog } from '../../../menus/GiveUpButton/GiveUpDialog'
+import { MenuPanel } from '../../../menus/Menu/MenuPanel'
+import { backdrop, displayBackdrop } from '../../../menus/menuCss'
 import { PlayerQuitDialog } from '../../../menus/PlayerQuit/PlayerQuitDialog'
 import { TimeStatsDialog } from '../../../menus/TimeStatsButton/TimeStatsDialog'
 import { galleryErrorCss } from './devtools.css'
@@ -56,6 +58,9 @@ type PreviewedDialogProps = { id: DialogPreviewId, state: GamePageState, open: b
 
 const PreviewedDialog: FC<PreviewedDialogProps> = ({ id, state, open, close }) => {
   switch (id) {
+    case 'menu':
+    case 'menuGameOver':
+      return <MenuPreview gameOver={id === 'menuGameOver'} open={open} close={close}/>
     case 'giveUp':
     case 'lastPlayer':
       return <GiveUpDialog open={open} onClose={close}/>
@@ -85,6 +90,25 @@ const PreviewedDialog: FC<PreviewedDialogProps> = ({ id, state, open, close }) =
     case 'flipScreen':
       return open ? <FullscreenDialog backdropCss={alwaysDisplayedCss} onBackdropClick={close}/> : null
   }
+}
+
+/** Its buttons only close it: some of them would leave the page, or reach the game */
+const MenuPreview: FC<{ gameOver: boolean, open: boolean, close: () => void }> = ({ gameOver, open, close }) => {
+  const inline = useContext(InlineDialogContext)
+  const onClickCapture = (event: MouseEvent) => {
+    event.stopPropagation()
+    close()
+  }
+  return (
+    <>
+      {!inline && <div css={[backdrop, open && displayBackdrop]} onClick={close}/>}
+      {/* The dialogs of its buttons are closed: in the gallery, they would be drawn inside */}
+      <InlineDialogContext.Provider value={false}>
+        <MenuPanel open={open} gameOver={gameOver} hasFullscreen couldUndo={!gameOver} couldEject={!gameOver} canGiveUp={!gameOver}
+                   canPlayAgain={gameOver} goToRanking={gameOver} onClickCapture={onClickCapture} style={{ position: inline ? 'relative' : 'fixed' }}/>
+      </InlineDialogContext.Provider>
+    </>
+  )
 }
 
 /** A dialog that cannot be drawn, for example the scores of a game that is not over, must not take the game down with it */

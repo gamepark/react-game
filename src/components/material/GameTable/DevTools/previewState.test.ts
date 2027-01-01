@@ -17,10 +17,10 @@ describe('getPreviewState', () => {
   })
 
   it('waits for one opponent, who can be ejected or not yet', () => {
-    for (const id of ['eject', 'ejectSoon'] as const) {
+    for (const id of ['menu', 'eject', 'ejectSoon'] as const) {
       const { players, options } = getPreviewState(state, id)
       expect(players.filter(player => player.time!.playing).map(player => player.id)).toEqual([1])
-      expect(-players[0].time!.availableTime! > options!.maxExceedTime).toBe(id === 'eject')
+      expect(-players[0].time!.availableTime! > options!.maxExceedTime).toBe(id !== 'ejectSoon')
     }
   })
 

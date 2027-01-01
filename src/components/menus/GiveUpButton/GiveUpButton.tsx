@@ -17,7 +17,7 @@ export const GiveUpButton = () => {
 
   return (
     <>
-      <button css={[menuButtonCss, paletteMenuButtonCss, paletteDangerButtonCss, theme.dialog.buttons, theme.dialog.dangerButtons]}
+      <button css={[menuButtonCss, paletteMenuButtonCss, paletteDangerButtonCss, theme.menu?.button ?? theme.dialog.buttons, theme.dialog.dangerButtons]}
               onClick={() => setDisplayPopup(true)}>
         <FontAwesomeIcon icon={faFlag}/>
         {t('giveup')}

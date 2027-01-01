@@ -1,6 +1,6 @@
 import { Failure, GameMode, GamePageState, GameSpeed, Player } from '@gamepark/react-client'
 
-export type DialogPreviewId = 'giveUp' | 'lastPlayer' | 'ejectSoon' | 'eject' | 'playerQuit' | 'playerEjected'
+export type DialogPreviewId = 'menu' | 'menuGameOver' | 'giveUp' | 'lastPlayer' | 'ejectSoon' | 'eject' | 'playerQuit' | 'playerEjected'
   | 'bugReport' | 'bugReportError' | 'timeStats' | 'result' | 'moveForbidden' | 'networkError' | 'gameNotFound' | 'flipScreen'
 
 const MINUTE = 60000
@@ -15,7 +15,7 @@ const failures: Partial<Record<DialogPreviewId, string>> = {
 /** The state of the game as it would be when the dialog shows up online, made from the current one, which is left as it is */
 export const getPreviewState = (state: GamePageState, id: DialogPreviewId, now = Date.now()): GamePageState => {
   const playerId = state.playerId ?? state.players[0]?.id
-  const isEject = id === 'eject' || id === 'ejectSoon'
+  const isEject = id === 'eject' || id === 'ejectSoon' || id === 'menu'
   const opponentId = state.players.find(player => player.id !== playerId)?.id
   const players = state.players.map((player, index): Player => ({
     ...player,
@@ -25,7 +25,7 @@ export const getPreviewState = (state: GamePageState, id: DialogPreviewId, now =
       playing: isEject ? player.id === opponentId : false,
       lastChange: new Date(now).toISOString(),
       // Out of time: since long enough to be ejected, or not yet
-      availableTime: isEject ? (id === 'eject' ? -2 * MAX_EXCEED_TIME : -MINUTE) : 10 * MINUTE,
+      availableTime: isEject ? (id !== 'ejectSoon' ? -2 * MAX_EXCEED_TIME : -MINUTE) : 10 * MINUTE,
       highestPlayTime: (index + 2) * MINUTE,
       highestDownTime: (index + 3) * MINUTE,
       cumulatedPlayTime: (index + 11) * MINUTE,

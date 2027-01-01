@@ -1,31 +1,22 @@
 import { css, useTheme } from '@emotion/react'
-import { faChessPawn } from '@fortawesome/free-solid-svg-icons/faChessPawn'
 import { faTimes } from '@fortawesome/free-solid-svg-icons/faTimes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { GameMode, PLATFORM_URI, useGameSelector } from '@gamepark/react-client'
+import { GameMode, useGameSelector } from '@gamepark/react-client'
 import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useIsPortrait } from '../../../hooks/useScreen'
 import { useWatchGameInProgress } from '../../Scoring'
 import { ResultDialog } from '../../dialogs'
-import { GamePointIcon } from '../../GamePoints'
 import { gameContext } from '../../GameProvider'
 import { JournalTabs } from '../../JournalTabs/JournalTabs'
-import { LiveLogButton } from '../../Log/LiveLogButton'
-import { BugReportButton } from '../BugReport'
-import { EjectPlayerButton, EjectPlayerDialog, EjectPlayerPopButton } from '../EjectPlayer'
-import { FullscreenButton, FullscreenPopButton } from '../Fullscreen'
-import { GiveUpButton } from '../GiveUpButton'
-import { menuBaseCss, menuFloatingButtonCss, menuFontSize, paletteMenuBaseCss, palettePrimaryButtonCss } from '../menuCss'
+import { EjectPlayerDialog, EjectPlayerPopButton } from '../EjectPlayer'
+import { FullscreenPopButton } from '../Fullscreen'
+import { menuFloatingButtonCss, palettePrimaryButtonCss } from '../menuCss'
 import { TrackPlayersQuit } from '../PlayerQuit'
-import { RestartTutorialButton } from '../RestartTutorialButton'
-import { ResultButton, ResultPopButton } from '../Result'
-import { SoundButton } from '../SoundButton'
-import { TimeStatsButton } from '../TimeStatsButton'
-import { UndoButton, UndoPopButton } from '../UndoButton'
+import { ResultPopButton } from '../Result'
+import { UndoPopButton } from '../UndoButton'
 import { LogoIcon } from './LogoIcon'
-import { NavButton } from './NavButton'
-import { usePlayAgainUrl } from './usePlayUrl'
+import { MenuPanel } from './MenuPanel'
 import { useMenuPopButtons } from './useMenuPopButtons'
 
 export type MenuProps = {
@@ -44,11 +35,9 @@ export const Menu = (props: MenuProps) => {
   const [isOpen, setOpen] = useState(false)
   const isPortrait = useIsPortrait()
   const context = useContext(gameContext)
-  const game = context?.game ?? ''
   const resultDialogDelay = props.resultDialogDelay ?? (context?.scoring?.revealResult ? 0 : 10000)
   const query = new URLSearchParams(window.location.search)
   const gameId = query.get('game') ?? undefined
-  const locale = query.get('locale') || 'en'
   const gameMode = useGameSelector((state) => state.gameMode)
   const playerId = useGameSelector((state) => state.playerId)
   const { gameOver, couldEject, couldUndo, hasFullscreen } = useMenuPopButtons()
@@ -56,7 +45,6 @@ export const Menu = (props: MenuProps) => {
   const canGiveUp = !gameOver && playerId !== undefined && gameId !== undefined
   const canPlayAgain = gameOver && playerId !== undefined && gameMode === GameMode.COMPETITIVE
   const goToRanking = gameOver && gameMode === GameMode.COMPETITIVE
-  const playAgainUrl = usePlayAgainUrl()
   const [ejectPlayerDialogOpen, setEjectPlayerDialogOpen] = useState(false)
   const [resultDialogOpen, setResultDialogOpen] = useState(false)
   const [resultDialogAutoOpen, setResultDialogAutoOpen] = useState(false)
@@ -80,28 +68,9 @@ export const Menu = (props: MenuProps) => {
       {couldUndo && <UndoPopButton/>}
       {gameOver && <ResultPopButton onClick={() => setResultDialogOpen(true)}/>}
       {hasFullscreen && <FullscreenPopButton/>}
-      <div css={[menuFontSize, menuBaseCss, paletteMenuBaseCss, menuCss, isPortrait && portraitMenuCss, theme.menu?.panel, !isOpen && hide]}>
-        <h2 css={titleCss}>{t('Menu')}</h2>
-        {hasFullscreen && <FullscreenButton/>}
-        <SoundButton/>
-        <LiveLogButton />
-        {couldUndo && <UndoButton/>}
-        {canGiveUp && <GiveUpButton/>}
-        {couldEject && <EjectPlayerButton onClick={() => setEjectPlayerDialogOpen(true)}/>}
-        <TimeStatsButton/>
-        {gameMode !== GameMode.TUTORIAL && <BugReportButton/>}
-        {gameMode === GameMode.TUTORIAL && <RestartTutorialButton/>}
-        <NavButton url={`${PLATFORM_URI}/${locale}/board-games/${game}`}><LogoIcon css={buttonLogoIconCss}/>{t('Back to Game Park')}</NavButton>
-        {gameOver && <ResultButton onClick={() => setResultDialogOpen(true)}/>}
-        {canPlayAgain &&
-          <NavButton url={playAgainUrl}><FontAwesomeIcon icon={faChessPawn}/>{t('Play again')}</NavButton>
-        }
-        {goToRanking &&
-          <NavButton url={`${PLATFORM_URI}/${locale}/board-games/${game}/ranking`}>
-            <GamePointIcon css={gamePointIconStyle}/>{t('See overall ranking')}
-          </NavButton>
-        }
-      </div>
+      <MenuPanel open={isOpen} {...{ gameOver, couldEject, couldUndo, hasFullscreen, canGiveUp, canPlayAgain, goToRanking }}
+                 isTutorial={gameMode === GameMode.TUTORIAL}
+                 onEject={() => setEjectPlayerDialogOpen(true)} onResult={() => setResultDialogOpen(true)}/>
       <button aria-label={t('Menu')!} title={t('Menu')!} css={[mainButtonCss, palettePrimaryButtonCss, theme.menu?.mainButton]} onClick={() => setOpen(!isOpen)}>
         {isOpen ? <FontAwesomeIcon icon={faTimes} css={iconStyle}/> : <LogoIcon/>}
       </button>
@@ -159,44 +128,7 @@ export const portraitBackdrop = css`
   height: 100dvh;
 `
 
-const portraitMenuCss = css`
-  overflow-y: auto;
-
-  > * {
-    flex-shrink: 0;
-  }
-`
-
-const menuCss = css`
-  right: 0;
-  padding: 0.5em 0.75em;
-  border-bottom-left-radius: 0.5em;
-  transform-origin: top right;
-`
-
-const titleCss = css`
-  font-size: 1.5em;
-  margin: 0 2em 1em 0;
-`
-
 const iconStyle = css`
   color: white;
   font-size: 1.5em;
-`
-
-const buttonLogoIconCss = css`
-  width: 1em;
-  height: 1em;
-  margin-bottom: -0.1em;
-  fill: var(--gp-primary);
-`
-
-const gamePointIconStyle = css`
-  width: 1em;
-  height: 1em;
-  margin-bottom: -0.1em;
-`
-
-const hide = css`
-  transform: scale(0);
 `
