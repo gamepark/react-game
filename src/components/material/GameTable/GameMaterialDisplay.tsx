@@ -4,6 +4,7 @@ import { ReactNode } from 'react'
 import { usePlay, useRules } from '../../../hooks'
 import { MaterialRulesDialog } from '../../dialogs'
 import { MaterialTutorialDisplay } from '../../tutorial/MaterialTutorialDisplay'
+import { CarouselsDisplay } from './carousel/CarouselsDisplay'
 import { DropPreview } from './DropPreview'
 import { DynamicItemsDisplay } from './DynamicItemsDisplay'
 import { FocusProvider, NoZoomFocusProvider } from './focus'
@@ -31,6 +32,8 @@ export const GameMaterialDisplay = ({ boundaries, children }: GameMaterialDispla
     <StaticLocationsDisplay boundaries={boundaries}/>
     <StaticItemsDisplay boundaries={boundaries}/>
     <DynamicItemsDisplay boundaries={boundaries}/>
+    {/* After the items: a locator counts the types of items it has placed */}
+    <CarouselsDisplay boundaries={boundaries}/>
     <div css={dropPreviewWrapper}><DropPreview boundaries={boundaries}/></div>
     <MaterialRulesDialog open={!!game?.helpDisplay} close={() => play(displayHelp(undefined), { transient: true })}/>
     {game?.tutorial && <MaterialTutorialDisplay/>}

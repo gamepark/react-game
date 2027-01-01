@@ -1,4 +1,6 @@
 export * from './utils'
+export * from './Carousel'
+export * from './CarouselLocator'
 export * from './DeckLocator'
 export * from './DelegateLocator'
 export * from './FlexLocator'

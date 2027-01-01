@@ -60,7 +60,7 @@ class Locator<P, M, L> {
 }
 ```
 
-- **Specialized locators**: `DeckLocator`, `PileLocator`, `HandLocator`, `ListLocator`, `FlexLocator`, `HexagonalGridLocator`
+- **Specialized locators**: `DeckLocator`, `PileLocator`, `HandLocator`, `ListLocator`, `CarouselLocator`, `FlexLocator`, `HexagonalGridLocator`
 - **Purpose**: Reusable positioning logic across different game types
 - **Location**: `src/locators/Locator.ts` and subclasses
 
