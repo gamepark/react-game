@@ -47,6 +47,9 @@ const fadeOut = keyframes`
   }
 `
 
+/** Unlike the other bubbles, it takes the click that sends it away, instead of what is behind it */
 const chatSpeechBubbleCss = css`
+  pointer-events: auto;
+  cursor: pointer;
   animation: 1s ${fadeOut} 4s forwards;
 `
