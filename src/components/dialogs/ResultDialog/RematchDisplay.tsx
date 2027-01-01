@@ -73,12 +73,12 @@ const offerCss = css`
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.4em 1em;
+  gap: 0.5em 1em;
 `
 
 const answersCss = css`
   display: flex;
-  gap: 0.6em;
+  gap: 1em;
 
   && > * {
     margin: 0;

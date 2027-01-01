@@ -294,7 +294,7 @@ const buttonLine = css`
   flex: none;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-evenly;
+  justify-content: center;
   gap: 0.5em 1em;
   padding: 0.6em 1em 0.8em;
   font-size: 2.4em;
@@ -304,9 +304,10 @@ const buttonLine = css`
   }
 
   /* The offer of a rematch is over the other buttons. It does not make the dialog wider */
-  > div[data-rematch] {
+  && > div[data-rematch] {
     flex: 1 0 100%;
     width: 0;
+    margin-bottom: 0.5em;
   }
 `
 
@@ -348,6 +349,7 @@ const panelButtonsCss = css`
   && > div[data-rematch] {
     flex-direction: column;
     gap: 0.6em;
+    margin-bottom: 0.4em;
 
     > div {
       align-self: stretch;
