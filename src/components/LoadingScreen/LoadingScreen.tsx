@@ -151,6 +151,8 @@ const loadingScreenStyle = (theme: Theme) => css`
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Safe: with too many credits, the end goes out of the window rather than the box */
+  justify-content: safe center;
   transition: opacity ${fadeOutDuration}ms;
   pointer-events: none;
   ${backgroundCss(theme.root.background)};
@@ -166,7 +168,6 @@ const boxesStyle = css`
   flex: none;
   width: 62em;
   height: 62em;
-  margin-top: 7em;
   margin-bottom: 2em;
 `
 
