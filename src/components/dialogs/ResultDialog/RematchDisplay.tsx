@@ -44,6 +44,8 @@ export const RematchDisplay = ({ rematch }: Props) => {
     }
   }, [])
   const isAsked = !!player && !player.ready
+  // Also once accepted, to change one's mind until the game starts. Not for the player who offers the rematch
+  const canDecline = !!player && player !== rematch.players[0] && !rematch.startDate
   return (
     <div css={offerCss} data-rematch>
       <strong>{
@@ -56,16 +58,18 @@ export const RematchDisplay = ({ rematch }: Props) => {
               t('rematch.offer', { player: rematch.players[0].name })
       }</strong>
       <div css={answersCss}>
-        {isAsked ? <>
+        {canDecline &&
           <button css={[menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons, theme.dialog.secondaryButtons]} disabled={isAnswering}
                   onClick={() => refuseRematch(rematch.id)}>
             {t('rematch.decline')}
           </button>
+        }
+        {isAsked ?
           <button css={[menuButtonCss, paletteMenuButtonCss, primaryButtonCss, theme.menu?.button, theme.dialog.buttons]} disabled={isAnswering}
                   onClick={() => acceptRematch(rematch.id)}>
             {t('rematch.accept')}
           </button>
-        </> :
+          :
           <NavButton css={[primaryButtonCss, theme.dialog.buttons]} url={platformGameUrl(rematch.id, new URLSearchParams(window.location.search).get('locale') || 'en')}>
             {t('rematch.go')}
           </NavButton>
