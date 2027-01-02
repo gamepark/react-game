@@ -1,4 +1,5 @@
 import { faFlag } from '@fortawesome/free-regular-svg-icons'
+import { faBars } from '@fortawesome/free-solid-svg-icons/faBars'
 import { faBug } from '@fortawesome/free-solid-svg-icons/faBug'
 import { faClock } from '@fortawesome/free-solid-svg-icons/faClock'
 import { faMobileScreen } from '@fortawesome/free-solid-svg-icons/faMobileScreen'
@@ -23,6 +24,8 @@ type PreviewedDialog = {
 }
 
 const dialogs: PreviewedDialog[] = [
+  { id: 'menu', icon: faBars, label: 'Menu', desc: 'With every button of a game online' },
+  { id: 'menuGameOver', icon: faBars, label: 'Menu, game over', desc: 'With every button once the game is over' },
   { id: 'giveUp', icon: faFlag, label: 'Give up', desc: 'Confirm before leaving the game' },
   { id: 'eject', icon: faUserSlash, label: 'Eject player', desc: 'The opponent can be ejected', opponent: true },
   { id: 'ejectSoon', icon: faUserSlash, label: 'Eject player, too early', desc: 'Out of time, but not for long enough', opponent: true },
