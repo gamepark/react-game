@@ -47,6 +47,16 @@ export class GameViews<V extends number = number, Rules extends MaterialRules<an
   getTransition(_from: V | undefined, _to: V | undefined, _rules: Rules): number {
     return this.transition
   }
+
+  /**
+   * After an undo, whether the player goes on looking at the view they chose. Otherwise the table goes back to the view the game asks for:
+   * for a view that only makes sense in the state that is undone, like a close look at the cards that could be taken.
+   * @param _view The view the player chose, when it is not the one the game asked for
+   * @param _rules The game once the move is undone
+   */
+  keepAfterUndo(_view: V, _rules: Rules): boolean {
+    return true
+  }
 }
 
 type GameWithViews = MaterialGame & {
@@ -111,9 +121,10 @@ export function wrapRulesWithViews(views: GameViews, Rules: RulesCreator<any, an
     return consequences
   }
 
-  /** After an undo, the view of the player is kept, but not the one the game asked for at the moment that is undone */
+  /** After an undo, the view of the player is kept (see {@link GameViews.keepAfterUndo}), but not the one the game asked for at the moment that is undone */
   Rules.prototype.restoreTransientState = function (previousState: GameWithViews) {
     restoreTransientState?.bind(this)(previousState)
-    if (previousState.view === previousState.gameView) this.game.view = this.game.gameView
+    const { view, gameView } = previousState
+    if (view === gameView || (view !== undefined && !views.keepAfterUndo(view, this))) this.game.view = this.game.gameView
   }
 }
