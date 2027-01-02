@@ -145,6 +145,8 @@ export const getSoundKitMoveSounds = (kit: SoundKit, move: ItemMove, batch: Soun
       // rather than firing the same sample once per die.
       if (!batch.first) return []
       return [(batch.size > 1 ? sounds.roll : sounds.rollOne) ?? sounds.handle]
+    case ItemMoveType.RollAtOnce:
+      return [(move.indexes.length > 1 ? sounds.roll : sounds.rollOne) ?? sounds.handle]
     case ItemMoveType.Move:
     case ItemMoveType.MoveAtOnce:
       // A piece that travels is heard where it lands, not where it left: the handling sound waits for the end

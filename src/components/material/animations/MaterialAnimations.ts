@@ -36,7 +36,8 @@ export class MaterialAnimations<P extends number = number, M extends number = nu
       [ItemMoveType.Delete]: new DeleteItemAnimations(duration, droppedItemDuration, trajectory),
       [ItemMoveType.DeleteAtOnce]: new DeleteItemAtOnceAnimations(duration, trajectory),
       [ItemMoveType.Shuffle]: new ShuffleAnimations(shuffleDuration),
-      [ItemMoveType.Roll]: new RollItemAnimations(duration)
+      [ItemMoveType.Roll]: new RollItemAnimations(duration),
+      [ItemMoveType.RollAtOnce]: new RollItemAnimations(duration)
     }
   }
 
