@@ -17,7 +17,7 @@ const MaterialImageLoader: FC<MaterialImageLoaderProps> = memo(function Material
   // The first state is kept: the images do not depend on the moves, and must not be rendered at each of them
   const game = useGameSelector((state) => state.state as MaterialGame | undefined, (previous) => previous !== undefined)
   const images = useMemo(() => {
-    const images: string[] = [...context.interfaceImages ?? []]
+    const images: string[] = [...context.imagesOutsideMaterial ?? []]
     // The images of both layouts: nothing is missing when the player turns their phone. An image given twice is only loaded once
     for (const { material, locators } of [context.landscape ?? context, context.portrait ?? {}]) {
       for (const description of Object.values(material ?? {})) {
@@ -29,7 +29,7 @@ const MaterialImageLoader: FC<MaterialImageLoaderProps> = memo(function Material
     }
     return images
     // The same images whichever layout is displayed
-  }, [context.landscape?.material ?? context.material, context.landscape?.locators ?? context.locators, context.interfaceImages, game])
+  }, [context.landscape?.material ?? context.material, context.landscape?.locators ?? context.locators, context.imagesOutsideMaterial, game])
 
   return <ImagesLoader images={images} onImagesLoad={game && onImagesLoad} {...props} />
 })

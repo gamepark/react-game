@@ -10,12 +10,12 @@ import { GameContext } from '../../GameProvider'
  * The result is then kept with the material, not in the state of a component: React starts the first render again when something suspends,
  * and the material is already translated by then.
  */
-export const getInterfaceImages = (context: Partial<GameContext>): string[] => {
+export const getImagesOutsideMaterial = (context: Partial<GameContext>): string[] => {
   const { material } = context
-  if (!material) return findInterfaceImages(context)
+  if (!material) return findImagesOutsideMaterial(context)
   let images = known.get(material)
   if (!images) {
-    images = findInterfaceImages(context)
+    images = findImagesOutsideMaterial(context)
     known.set(material, images)
   }
   return images
@@ -23,7 +23,7 @@ export const getInterfaceImages = (context: Partial<GameContext>): string[] => {
 
 const known = new WeakMap<object, string[]>()
 
-const findInterfaceImages = ({ material, locators, materialI18n, portrait }: Partial<GameContext>): string[] => {
+const findImagesOutsideMaterial = ({ material, locators, materialI18n, portrait }: Partial<GameContext>): string[] => {
   const imported = new Set(getImportedImages())
   if (!imported.size) return []
   const visited = new Set<object>()

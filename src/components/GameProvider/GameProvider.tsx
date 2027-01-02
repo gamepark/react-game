@@ -9,7 +9,7 @@ import { DeepPartial } from '../../utilities'
 import { redirectToPlatformGamePage } from '../../utilities/platform.util'
 import { setupTranslation } from '../../utilities/translation.util'
 import { DefaultMaterialGameSounds } from '../material'
-import { getInterfaceImages } from '../material/ImageLoader/getInterfaceImages'
+import { getImagesOutsideMaterial } from '../material/ImageLoader/getImagesOutsideMaterial'
 import { isMaterialTutorial } from '../tutorial'
 import { wrapRulesWithTutorial } from '../tutorial/TutorialRulesWrapper'
 import { wrapRulesWithViews } from '../view'
@@ -51,7 +51,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   setGameOrientation(getGameOrientation(props))
 
   // Before the translation: it replaces the images of the original language
-  const interfaceImages = getInterfaceImages({ ...props, materialI18n } as Partial<GameContext>)
+  const imagesOutsideMaterial = getImagesOutsideMaterial({ ...props, materialI18n } as Partial<GameContext>)
 
   if (leavingForPlatform) return null
 
@@ -62,7 +62,7 @@ export const GameProvider = <Game, GameView = Game, Move = string, MoveView = Mo
   const content = <>{children}<DefaultMaterialGameSounds/><SoundsMutedSync/></>
   return (
     <GameErrorBoundary>
-      <ScreenProvider context={{ ...props, interfaceImages } as GameContext}>
+      <ScreenProvider context={{ ...props, imagesOutsideMaterial } as GameContext}>
         <ThemeProvider theme={merge(defaultTheme, theme) as Theme}>
           <Global styles={[normalize, globalCss]}/>
           <TRPCProvider>
