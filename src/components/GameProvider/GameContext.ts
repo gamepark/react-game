@@ -32,6 +32,8 @@ export type GameContext<Game = any, Move = any, PlayerId extends number = number
   portrait?: PortraitLayout<PlayerId, MaterialType, LocationType, RuleId, View>
   /** @internal The layout that {@link portrait} replaces now, whose images and sounds are loaded too */
   landscape?: PortraitLayout<PlayerId, MaterialType, LocationType, RuleId, View>
+  /** @internal The images to load besides those of the material: see getInterfaceImages */
+  interfaceImages?: string[]
 }
 
 export type PortraitLayout<PlayerId extends number = number, MaterialType extends number = number, LocationType extends number = number, RuleId extends number = number, View extends number = number> = {
