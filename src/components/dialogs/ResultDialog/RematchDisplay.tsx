@@ -92,7 +92,8 @@ const answersCss = css`
   display: flex;
   gap: 1em;
 
-  && > * {
+  /* Stronger than the margin a theme gives to the last button of the menu: it would make the buttons uneven */
+  &&& > * {
     margin: 0;
   }
 `
