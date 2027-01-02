@@ -18,6 +18,9 @@ export const GameTableNavigation: FC<GameTableNavigationProps> = (props) => {
   return <GameTableNavigationInner {...props} />
 }
 
+/** The buttons of react-zoom-pan-pinch round the scale to 2 decimals, not its limits: 0.67 for a minimum of 2 / 3 */
+const isSameScale = (scale: number, limit?: number) => limit !== undefined && Math.abs(scale - limit) < 0.006
+
 const GameTableNavigationInner: FC<GameTableNavigationProps> = (props) => {
   const { scaleStep = 0.1, ...rest } = props
   const { scaleUnit = 1 } = useGameTableContext()
@@ -25,8 +28,8 @@ const GameTableNavigationInner: FC<GameTableNavigationProps> = (props) => {
   const [isMin, setIsMin] = useState(false)
   const [isMax, setIsMax] = useState(false)
   useTransformEffect(({ state, instance }) => {
-    setIsMin(state.scale === instance.props.minScale)
-    setIsMax(state.scale === instance.props.maxScale)
+    setIsMin(isSameScale(state.scale, instance.props.minScale))
+    setIsMax(isSameScale(state.scale, instance.props.maxScale))
   })
   return createPortal(
     <div css={navigationContainer} {...rest}>
