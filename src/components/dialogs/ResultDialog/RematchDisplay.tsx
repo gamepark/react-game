@@ -21,8 +21,12 @@ export const RematchDisplay = ({ rematch }: Props) => {
   const { t } = useTranslation('common')
   const theme = useTheme()
   const me = useMe()
-  const { mutate: acceptRematch } = trpc.rematch.acceptRematch.useMutation()
-  const { mutate: refuseRematch } = trpc.rematch.refuseRematch.useMutation()
+  const utils = trpc.useUtils()
+  // Also after a failure: the offer shown may be out of date. Awaited, so that the buttons stay disabled until it shows the answer
+  const onSettled = () => utils.rematch.canRematch.invalidate()
+  const { mutate: acceptRematch, isPending: isAccepting } = trpc.rematch.acceptRematch.useMutation({ onSettled })
+  const { mutate: refuseRematch, isPending: isRefusing } = trpc.rematch.refuseRematch.useMutation({ onSettled })
+  const isAnswering = isAccepting || isRefusing
   const player = me?.user && rematch.players.find(p => p.userId === me.user.id)
   useEffect(() => {
     const channelName = 'game-state=' + rematch.id
@@ -47,14 +51,18 @@ export const RematchDisplay = ({ rematch }: Props) => {
           t('rematch.mine') :
           rematch.startDate ?
             t('rematch.offered', { player: rematch.players[0].name }) :
-            t('rematch.offer', { player: rematch.players[0].name })
+            player?.ready ?
+              t('rematch.accepted', 'Rematch accepted, waiting for the game to start') :
+              t('rematch.offer', { player: rematch.players[0].name })
       }</strong>
       <div css={answersCss}>
         {isAsked ? <>
-          <button css={[menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons, theme.dialog.secondaryButtons]} onClick={() => refuseRematch(rematch.id)}>
+          <button css={[menuButtonCss, paletteMenuButtonCss, theme.menu?.button, theme.dialog.buttons, theme.dialog.secondaryButtons]} disabled={isAnswering}
+                  onClick={() => refuseRematch(rematch.id)}>
             {t('rematch.decline')}
           </button>
-          <button css={[menuButtonCss, paletteMenuButtonCss, primaryButtonCss, theme.menu?.button, theme.dialog.buttons]} onClick={() => acceptRematch(rematch.id)}>
+          <button css={[menuButtonCss, paletteMenuButtonCss, primaryButtonCss, theme.menu?.button, theme.dialog.buttons]} disabled={isAnswering}
+                  onClick={() => acceptRematch(rematch.id)}>
             {t('rematch.accept')}
           </button>
         </> :
