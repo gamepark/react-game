@@ -109,4 +109,39 @@ describe('GameViews', () => {
     rules.play(start(RuleId.Tavern))
     expect(getDisplayedView(rules)).toBe(2)
   })
+
+  describe('after an undo', () => {
+    /** The view after the Score rule is undone, back to the Tavern rule, when the player was looking at this view */
+    const undoScore = (views: GameViews, view?: number) => {
+      const Rules = createRules(views)
+      const play = (...moves: MaterialMove[]) => {
+        const rules = new Rules(createGame() as never) as unknown as MaterialRules
+        moves.forEach((move) => rules.play(move))
+        return rules
+      }
+      const before = play(start(RuleId.Tavern), start(RuleId.Score))
+      if (view !== undefined) before.play(MaterialMoveBuilder.changeView(view) as MaterialMove)
+      const after = play(start(RuleId.Tavern))
+      after.restoreTransientState(before.game)
+      return getDisplayedView(after)
+    }
+
+    it('follows the game back', () => {
+      expect(undoScore(new RuleViews())).toBe(RuleId.Tavern)
+    })
+
+    it('keeps the view the player chose', () => {
+      expect(undoScore(new RuleViews(), 12)).toBe(12)
+    })
+
+    it('leaves a view the game does not keep', () => {
+      class Views extends RuleViews {
+        keepAfterUndo(view: number, rules: MaterialRules) {
+          return view !== 12 || rules.game.rule!.id !== RuleId.Tavern
+        }
+      }
+      expect(undoScore(new Views(), 12)).toBe(RuleId.Tavern)
+      expect(undoScore(new Views(), 13)).toBe(13)
+    })
+  })
 })
